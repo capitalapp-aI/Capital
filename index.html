@@ -11,12 +11,13 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/icon-192.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-192.svg">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 /* ===== RESET & BASE ===== */
 *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
 :root{
-  --bg-deep:#09090b;--bg-panel:#0f1117;--bg-card:#141720;
-  --border:rgba(255,255,255,.08);--border-hover:rgba(255,255,255,.18);
+  --bg-deep:#0e121b;--bg-panel:#141926;--bg-card:#1b2234;
+  --border:rgba(255,255,255,.11);--border-hover:rgba(255,255,255,.22);
   --accent:#6366f1;--accent-dim:rgba(99,102,241,.14);
   --green:#10b981;--green-dim:rgba(16,185,129,.12);
   --red:#f43f5e;--red-dim:rgba(244,63,94,.12);
@@ -31,12 +32,12 @@
   --glow-green:0 4px 14px rgba(16,185,129,.18);
   --glow-yellow:0 4px 14px rgba(245,158,11,.18);
 }
-html{background:var(--bg-deep);color:var(--text);font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
+html{background:var(--bg-deep);color:var(--text);font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;height:100%;overflow:hidden;overscroll-behavior:none}
 body{
-  display:flex;min-height:100dvh;overflow:hidden;
+  display:flex;height:100%;overflow:hidden;overscroll-behavior:none;
   background:
-    radial-gradient(ellipse 75% 45% at 50% -10%, rgba(99,102,241,.13), transparent 65%),
-    radial-gradient(circle at 90% 90%, rgba(16,185,129,.06), transparent 45%),
+    radial-gradient(ellipse 75% 45% at 50% -10%, rgba(99,102,241,.18), transparent 65%),
+    radial-gradient(circle at 90% 90%, rgba(16,185,129,.10), transparent 45%),
     var(--bg-deep);
 }
 .tabular{font-variant-numeric:tabular-nums;font-feature-settings:'tnum'}
@@ -50,7 +51,7 @@ a:hover{color:var(--text)}
 /* ===== SIDEBAR (DESKTOP) ===== */
 .sidebar{
   width:var(--sidebar-w);min-width:var(--sidebar-w);height:100dvh;
-  background:rgba(15,17,23,.85);backdrop-filter:blur(16px);
+  background:var(--bg-panel);
   border-right:1px solid var(--border);
   display:flex;flex-direction:column;padding:0;overflow-y:auto;
   position:fixed;left:0;top:0;z-index:100;
@@ -76,7 +77,7 @@ a:hover{color:var(--text)}
 /* ===== BOTTOM NAV (MOBILE) ===== */
 .bottom-nav{
   display:none;position:fixed;bottom:0;left:0;right:0;
-  height:var(--bottom-h);background:rgba(15,17,23,.92);backdrop-filter:blur(16px);
+  height:var(--bottom-h);background:var(--bg-panel);
   border-top:1px solid var(--border);
   justify-content:space-around;align-items:center;
   z-index:100;padding-bottom:env(safe-area-inset-bottom);
@@ -90,12 +91,13 @@ a:hover{color:var(--text)}
 
 /* ===== MAIN CONTENT ===== */
 .main{
-  flex:1;margin-left:var(--sidebar-w);height:100dvh;overflow-y:auto;
-  padding:26px 30px 40px;scroll-behavior:smooth;
+  flex:1;margin-left:var(--sidebar-w);height:100%;overflow-y:auto;overflow-x:hidden;
+  -webkit-overflow-scrolling:touch;overscroll-behavior:none;
+  padding:20px 30px 40px;
 }
 .section{display:none}
-.section.active{display:block;animation:fadeIn .2s ease}
-@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.section.active{display:block;animation:fadeIn .18s ease}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
 .section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px;flex-wrap:wrap;gap:12px}
 .section-title{
   font-size:20px;font-weight:700;letter-spacing:-.3px;
@@ -105,13 +107,13 @@ a:hover{color:var(--text)}
 /* ===== KPI CARDS ===== */
 .kpi-row{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:24px}
 .kpi-card{
-  background:linear-gradient(180deg,rgba(24,27,38,.9) 0%,rgba(20,23,32,.95) 100%);
+  background:var(--bg-card);
   border:1px solid var(--border);border-radius:var(--radius);
   padding:20px 22px;position:relative;overflow:hidden;
-  transition:border-color .2s,transform .2s,box-shadow .2s;
-  box-shadow:0 4px 20px rgba(0,0,0,.22);
+  transition:border-color .2s;
+  box-shadow:0 2px 10px rgba(0,0,0,.18);
 }
-.kpi-card:hover{border-color:var(--border-hover);transform:translateY(-2px);box-shadow:0 8px 26px rgba(0,0,0,.32)}
+.kpi-card:hover{border-color:var(--border-hover)}
 .kpi-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;opacity:.85}
 .kpi-card.total::before{background:linear-gradient(90deg,var(--accent),var(--blue))}
 .kpi-card.cost::before{background:linear-gradient(90deg,var(--blue),var(--cyan))}
@@ -144,7 +146,7 @@ a:hover{color:var(--text)}
 }
 .chart-container:hover{border-color:var(--border-hover)}
 .chart-container h3{font-size:13px;font-weight:600;margin-bottom:16px;color:var(--text-sec);align-self:flex-start}
-#pie-chart{max-width:220px;max-height:220px;width:100%;aspect-ratio:1}
+#pie-chart{max-width:240px;max-height:240px;width:100%;aspect-ratio:1}
 .chart-legend{display:flex;flex-direction:column;gap:8px;margin-top:14px;width:100%}
 .legend-item{display:flex;align-items:center;gap:8px;font-size:13px}
 .legend-color{width:10px;height:10px;border-radius:3px;flex-shrink:0}
@@ -172,15 +174,15 @@ a:hover{color:var(--text)}
 /* ===== ASSET CARDS (ENHANCED) ===== */
 .assets-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(335px,1fr));gap:16px}
 .asset-card{
-  background:linear-gradient(180deg,rgba(24,27,38,.92) 0%,rgba(20,23,32,.96) 100%);
+  background:var(--bg-card);
   border:1px solid var(--border);border-radius:var(--radius);
-  padding:18px 20px;transition:all .2s;
+  padding:18px 20px;transition:border-color .2s;
   position:relative;overflow:hidden;
-  box-shadow:0 4px 20px rgba(0,0,0,.2);
+  box-shadow:0 2px 10px rgba(0,0,0,.18);
 }
 .asset-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--card-accent,var(--accent));opacity:.85}
-.asset-card:hover{border-color:var(--border-hover);transform:translateY(-2px);box-shadow:0 10px 28px rgba(0,0,0,.3)}
-.asset-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:14px;gap:10px}
+.asset-card:hover{border-color:var(--border-hover)}
+.asset-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px;gap:10px;min-height:42px}
 .asset-title-wrap{display:flex;align-items:center;gap:11px;min-width:0;flex:1}
 .asset-avatar{
   width:38px;height:38px;border-radius:10px;flex-shrink:0;
@@ -188,22 +190,27 @@ a:hover{color:var(--text)}
   font-weight:700;font-size:13px;color:#fff;letter-spacing:.5px;
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.15);
 }
-.asset-name{font-size:15px;font-weight:700;word-break:break-word;line-height:1.25}
-.asset-cat-sub{font-size:11px;color:var(--text-muted);margin-top:2px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.asset-name{font-size:15px;font-weight:700;word-break:break-word;line-height:1.25;min-height:19px}
+.asset-cat-sub{font-size:11px;color:var(--text-muted);margin-top:2px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-height:16px}
 .asset-pnl-pill{
   padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;
-  white-space:nowrap;flex-shrink:0;
+  white-space:nowrap;flex-shrink:0;min-height:24px;display:inline-flex;align-items:center;
+  font-variant-numeric:tabular-nums;font-feature-settings:'tnum';
 }
 .asset-pnl-pill.pnl-positive{background:var(--green-dim);color:var(--green)}
 .asset-pnl-pill.pnl-negative{background:var(--red-dim);color:var(--red)}
 .asset-metrics{
   display:grid;grid-template-columns:1fr 1fr;gap:10px;
   background:rgba(9,9,11,.55);border:1px solid var(--border);
-  border-radius:var(--radius-sm);padding:12px;margin-bottom:12px;
+  border-radius:var(--radius-sm);padding:12px;margin-bottom:10px;
 }
 .metric-box{display:flex;flex-direction:column;gap:2px;min-width:0}
-.metric-label{font-size:11px;color:var(--text-muted)}
-.metric-value{font-size:14px;font-weight:600;word-break:break-word}
+.metric-label{font-size:11px;color:var(--text-muted);line-height:15px}
+.metric-value{
+  font-size:14px;font-weight:600;line-height:20px;min-height:20px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  font-variant-numeric:tabular-nums;font-feature-settings:'tnum';
+}
 .metric-box.span-2{grid-column:1 / -1;flex-direction:row;justify-content:space-between;align-items:center;padding-top:8px;border-top:1px solid var(--border)}
 .asset-note-box{
   font-size:12px;color:var(--text-sec);background:rgba(99,102,241,.07);
@@ -272,7 +279,7 @@ a:hover{color:var(--text)}
 }
 .form-control:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(99,102,241,.18)}
 .form-control::placeholder{color:var(--text-muted)}
-select.form-control{cursor:pointer;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23a1a1aa' d='M6 8L1 3h10z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center}
+select.form-control{cursor:pointer}
 textarea.form-control{resize:vertical;min-height:60px}
 .form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .form-hint{font-size:11px;color:var(--text-muted);margin-top:4px}
@@ -300,8 +307,7 @@ textarea.form-control{resize:vertical;min-height:60px}
 .ops-filter{
   padding:10px 14px;background:var(--bg-card);border:1px solid var(--border);
   border-radius:var(--radius-sm);color:var(--text);font-size:13px;font-family:inherit;font-weight:500;
-  cursor:pointer;appearance:none;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23a1a1aa' d='M6 8L1 3h10z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:32px;
+  cursor:pointer;
 }
 .ops-filter:focus{outline:none;border-color:var(--accent)}
 .operation-item{
@@ -382,6 +388,134 @@ textarea.form-control{resize:vertical;min-height:60px}
 .empty-state svg{width:48px;height:48px;margin-bottom:12px;opacity:.5}
 .empty-state p{margin-bottom:16px}
 
+/* ===== APP TOPBAR & SUPABASE AUTH ===== */
+.app-topbar{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);
+  padding:10px 16px;margin-bottom:20px;box-shadow:0 4px 16px rgba(0,0,0,.16);
+}
+.sync-status-wrap{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sync-badge{
+  display:inline-flex;align-items:center;gap:6px;padding:4px 10px;
+  border-radius:999px;font-size:11px;font-weight:600;letter-spacing:.3px;
+  background:rgba(255,255,255,.04);border:1px solid var(--border);color:var(--text-sec);
+}
+.sync-dot{width:7px;height:7px;border-radius:50%;background:var(--text-muted);flex-shrink:0}
+.sync-badge.synced{border-color:rgba(16,185,129,.4);color:var(--green);background:var(--green-dim)}
+.sync-badge.synced .sync-dot{background:var(--green)}
+.sync-badge.syncing{border-color:rgba(245,158,11,.45);color:var(--yellow);background:var(--yellow-dim)}
+.sync-badge.syncing .sync-dot{background:var(--yellow)}
+.sync-badge.error{border-color:rgba(244,63,94,.45);color:var(--red);background:var(--red-dim)}
+.sync-badge.error .sync-dot{background:var(--red)}
+.auth-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-left:auto}
+.auth-input{
+  padding:6px 11px;background:var(--bg-deep);border:1px solid var(--border);
+  border-radius:var(--radius-sm);color:var(--text);font-size:12px;font-family:inherit;
+  min-width:190px;max-width:240px;height:32px;
+}
+.auth-input:focus{outline:none;border-color:var(--accent)}
+.auth-input::placeholder{color:var(--text-muted)}
+.auth-otp-input{min-width:110px;max-width:120px;text-align:center;letter-spacing:2px;font-weight:700}
+.auth-user-pill{
+  display:inline-flex;align-items:center;gap:8px;font-size:12px;color:var(--text-sec);
+  background:rgba(99,102,241,.1);border:1px solid rgba(99,102,241,.28);
+  padding:4px 10px;border-radius:999px;max-width:260px;
+}
+.auth-user-email{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text);font-weight:600}
+
+/* ===== ASSET SPARKLINE (COMPACT EXCHANGE CANDLE WINDOW) ===== */
+.asset-sparkline-box{
+  background:rgba(9,9,11,.62);border:1px solid var(--border);border-radius:var(--radius-sm);
+  padding:6px 9px 5px;margin-bottom:10px;height:60px;
+  display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;
+  cursor:pointer;transition:border-color .15s,background .15s;
+}
+.asset-sparkline-box:hover{border-color:rgba(99,102,241,.5);background:rgba(14,18,27,.85)}
+.asset-sparkline-head{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  font-size:11px;line-height:14px;height:14px;
+}
+.asset-sparkline-label{color:var(--text-muted);font-weight:600;font-size:10px;letter-spacing:.3px;display:inline-flex;align-items:center;gap:4px}
+.asset-sparkline-right{display:inline-flex;align-items:center;gap:6px}
+.asset-sparkline-price{font-weight:700;font-size:11px;font-variant-numeric:tabular-nums;font-feature-settings:'tnum'}
+.asset-sparkline-expand{font-size:11px;color:var(--text-muted);line-height:1;opacity:.75}
+.asset-sparkline-box:hover .asset-sparkline-expand{color:var(--cyan);opacity:1}
+.asset-sparkline-svg{width:100%;height:32px;display:block;overflow:visible}
+
+/* ===== EXPANDED EXCHANGE CHART MODAL ===== */
+.modal.chart-modal-box{max-width:820px;width:100%}
+.chart-modal-header-info{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.chart-modal-price{font-size:17px;font-weight:800;font-variant-numeric:tabular-nums;font-feature-settings:'tnum'}
+.chart-modal-pct{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;font-variant-numeric:tabular-nums}
+.chart-modal-pct.pnl-positive{background:var(--green-dim);color:var(--green)}
+.chart-modal-pct.pnl-negative{background:var(--red-dim);color:var(--red)}
+.chart-modal-toolbar{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  margin-bottom:10px;
+}
+.chart-tf-tabs{
+  display:inline-flex;background:var(--bg-deep);border:1px solid var(--border);
+  border-radius:var(--radius-sm);padding:2px;gap:2px;
+}
+.chart-tf-btn{
+  background:none;border:none;color:var(--text-muted);font-family:inherit;
+  font-size:11px;font-weight:700;padding:5px 10px;border-radius:6px;cursor:pointer;
+}
+.chart-tf-btn:hover{color:var(--text)}
+.chart-tf-btn.active{background:var(--accent);color:#fff}
+.chart-ohlc-bar{
+  display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+  font-size:11px;color:var(--text-sec);font-variant-numeric:tabular-nums;font-feature-settings:'tnum';
+}
+.chart-ohlc-bar b{color:var(--text);font-weight:600}
+.expanded-chart-wrap{
+  width:100%;height:340px;background:#0a0d14;border:1px solid var(--border);
+  border-radius:var(--radius-sm);position:relative;overflow:hidden;touch-action:none;
+}
+#expanded-chart-canvas{width:100%;height:100%;display:block;cursor:crosshair}
+
+/* ===== COMBINED ANALYTICS CARD (PIE + P&L) ===== */
+.combined-analytics-card{
+  background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);
+  padding:20px;margin-bottom:24px;box-shadow:0 4px 18px rgba(0,0,0,.18);
+  display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:stretch;
+  transition:border-color .2s;
+}
+.combined-analytics-card:hover{border-color:var(--border-hover)}
+.combined-pane{display:flex;flex-direction:column;min-width:0}
+.combined-pane.pie-pane{align-items:center;border-right:1px solid var(--border);padding-right:20px}
+.combined-pane h3{font-size:13px;font-weight:600;margin-bottom:14px;color:var(--text-sec);align-self:flex-start;min-height:28px;display:flex;align-items:center}
+.pnl-chart-head{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  flex-wrap:wrap;margin-bottom:14px;width:100%;min-height:28px;
+}
+.pnl-chart-head h3{font-size:13px;font-weight:600;color:var(--text-sec);margin:0}
+.pnl-period-tabs{
+  display:inline-flex;background:var(--bg-deep);border:1px solid var(--border);
+  border-radius:var(--radius-sm);padding:2px;gap:2px;
+}
+.pnl-period-btn{
+  background:none;border:none;color:var(--text-muted);font-family:inherit;
+  font-size:11px;font-weight:700;padding:4px 9px;border-radius:6px;cursor:pointer;
+  transition:background .15s,color .15s;
+}
+.pnl-period-btn:hover{color:var(--text)}
+.pnl-period-btn.active{background:var(--accent);color:#fff}
+.pnl-bar-chart-wrap{
+  width:100%;flex:1;min-height:200px;position:relative;overflow:hidden;
+  background:rgba(9,9,11,.45);border:1px solid var(--border);border-radius:var(--radius-sm);
+  padding:10px 8px 6px;
+}
+.pnl-bar-svg{width:100%;height:100%;display:block}
+.pnl-bar-rect{cursor:pointer;transition:opacity .15s}
+.pnl-bar-rect:hover{opacity:.85}
+.pnl-chart-summary{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  margin-top:12px;padding-top:10px;border-top:1px solid var(--border);font-size:12px;
+}
+.pnl-summary-label{color:var(--text-muted)}
+.pnl-summary-val{font-weight:700;font-size:14px;font-variant-numeric:tabular-nums;font-feature-settings:'tnum'}
+
 /* ===== RESPONSIVE ===== */
 @media(max-width:1024px){
   .kpi-row{grid-template-columns:1fr 1fr 1fr}
@@ -411,11 +545,17 @@ textarea.form-control{resize:vertical;min-height:60px}
   .analytics-grid{grid-template-columns:1fr}
   .modal{max-width:100%;border-radius:var(--radius) var(--radius) 0 0;align-self:flex-end}
   .section-header{flex-direction:column;align-items:flex-start}
+  .combined-analytics-card{grid-template-columns:1fr;gap:18px;padding:14px}
+  .combined-pane.pie-pane{border-right:none;padding-right:0;border-bottom:1px solid var(--border);padding-bottom:18px}
+  .auth-bar{width:100%;margin-left:0}
+  .auth-input{flex:1;min-width:140px;max-width:none}
+  .pnl-bar-chart-wrap{min-height:155px}
 }
 @media(max-width:380px){
   .main{padding:12px 10px calc(var(--bottom-h) + 12px + env(safe-area-inset-bottom))}
   .ops-stats-grid{grid-template-columns:1fr}
   .asset-actions .btn-sm{padding:5px 8px;font-size:10px}
+  .pnl-period-btn{padding:4px 7px;font-size:10px}
 }
 </style>
 </head>
@@ -516,44 +656,36 @@ textarea.form-control{resize:vertical;min-height:60px}
       </div>
     </div>
 
-    <div class="cat-row" id="cat-row">
-      <div class="cat-card">
-        <div class="cat-card-header">
-          <div class="cat-card-title"><span class="cat-dot" style="background:var(--accent)"></span>Криптовалюта</div>
-          <button class="btn btn-sm btn-primary" onclick="openAddModal('crypto')">+ Додати</button>
-        </div>
-        <div class="cat-stats" id="cat-crypto-stats">
-          <div><div class="cat-stat-label">Вартість</div><div class="cat-stat-value tabular" id="cat-crypto-value">$0.00</div></div>
-          <div><div class="cat-stat-label">P&L</div><div class="cat-stat-value tabular" id="cat-crypto-pnl">$0.00</div></div>
-          <div><div class="cat-stat-label">Собівартість</div><div class="cat-stat-value tabular" id="cat-crypto-cost">$0.00</div></div>
-          <div><div class="cat-stat-label">Позицій</div><div class="cat-stat-value" id="cat-crypto-count">0</div></div>
-        </div>
+    <div class="combined-analytics-card">
+      <div class="combined-pane pie-pane">
+        <h3>Розподіл капіталу</h3>
+        <canvas id="pie-chart" width="240" height="240"></canvas>
+        <div class="chart-legend" id="chart-legend"></div>
       </div>
-      <div class="cat-card">
-        <div class="cat-card-header">
-          <div class="cat-card-title"><span class="cat-dot" style="background:var(--blue)"></span>Акції та метали</div>
-          <button class="btn btn-sm btn-blue" onclick="openAddModal('stocks')">+ Додати</button>
+      <div class="combined-pane pnl-pane">
+        <div class="pnl-chart-head">
+          <h3>Динаміка прибутковості (P&L)</h3>
+          <div class="pnl-period-tabs" id="pnl-period-tabs" role="tablist">
+            <button type="button" class="pnl-period-btn active" data-period="1D">1D</button>
+            <button type="button" class="pnl-period-btn" data-period="1W">1W</button>
+            <button type="button" class="pnl-period-btn" data-period="1M">1M</button>
+            <button type="button" class="pnl-period-btn" data-period="1Y">1Y</button>
+          </div>
         </div>
-        <div class="cat-stats" id="cat-stocks-stats">
-          <div><div class="cat-stat-label">Вартість</div><div class="cat-stat-value tabular" id="cat-stocks-value">$0.00</div></div>
-          <div><div class="cat-stat-label">P&L</div><div class="cat-stat-value tabular" id="cat-stocks-pnl">$0.00</div></div>
-          <div><div class="cat-stat-label">Собівартість</div><div class="cat-stat-value tabular" id="cat-stocks-cost">$0.00</div></div>
-          <div><div class="cat-stat-label">Позицій</div><div class="cat-stat-value" id="cat-stocks-count">0</div></div>
+        <div class="pnl-bar-chart-wrap" id="pnl-bar-chart-wrap">
+          <svg class="pnl-bar-svg" id="pnl-bar-svg" viewBox="0 0 360 170" preserveAspectRatio="none"></svg>
+        </div>
+        <div class="pnl-chart-summary" id="pnl-chart-summary">
+          <span class="pnl-summary-label" id="pnl-summary-label">Реальний P&L (1D)</span>
+          <span class="pnl-summary-val tabular" id="pnl-summary-val">$0.00 (0.00%)</span>
         </div>
       </div>
     </div>
 
-    <div class="chart-row">
-      <div class="chart-container">
-        <h3>Розподіл капіталу</h3>
-        <canvas id="pie-chart" width="220" height="220"></canvas>
-        <div class="chart-legend" id="chart-legend"></div>
-      </div>
-      <div class="positions-container">
-        <h3>Активні позиції</h3>
-        <div id="positions-header-wrap"></div>
-        <div id="positions-list"></div>
-      </div>
+    <div class="positions-container" style="margin-bottom:24px">
+      <h3>Активні позиції</h3>
+      <div id="positions-header-wrap"></div>
+      <div id="positions-list"></div>
     </div>
   </section>
 
@@ -569,6 +701,21 @@ textarea.form-control{resize:vertical;min-height:60px}
         </button>
       </div>
     </div>
+    <div class="kpi-row" id="crypto-kpi-row">
+      <div class="kpi-card total">
+        <div class="kpi-label">Загальна вартість (Крипто)</div>
+        <div class="kpi-value tabular" id="crypto-kpi-value">$0.00</div>
+      </div>
+      <div class="kpi-card cost">
+        <div class="kpi-label">Вкладена собівартість</div>
+        <div class="kpi-value tabular" id="crypto-kpi-cost">$0.00</div>
+      </div>
+      <div class="kpi-card pnl">
+        <div class="kpi-label">Прибуток / Збиток</div>
+        <div class="kpi-value tabular" id="crypto-kpi-pnl">$0.00</div>
+        <div class="kpi-sub tabular" id="crypto-kpi-pnl-pct"></div>
+      </div>
+    </div>
     <div class="assets-grid" id="crypto-assets-list"></div>
   </section>
 
@@ -582,6 +729,21 @@ textarea.form-control{resize:vertical;min-height:60px}
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
           Оновити ціни
         </button>
+      </div>
+    </div>
+    <div class="kpi-row" id="stocks-kpi-row">
+      <div class="kpi-card total">
+        <div class="kpi-label">Загальна вартість (Акції / Метали)</div>
+        <div class="kpi-value tabular" id="stocks-kpi-value">$0.00</div>
+      </div>
+      <div class="kpi-card cost">
+        <div class="kpi-label">Вкладена собівартість</div>
+        <div class="kpi-value tabular" id="stocks-kpi-cost">$0.00</div>
+      </div>
+      <div class="kpi-card pnl">
+        <div class="kpi-label">Прибуток / Збиток</div>
+        <div class="kpi-value tabular" id="stocks-kpi-pnl">$0.00</div>
+        <div class="kpi-sub tabular" id="stocks-kpi-pnl-pct"></div>
       </div>
     </div>
     <div class="assets-grid" id="stocks-assets-list"></div>
@@ -649,6 +811,36 @@ textarea.form-control{resize:vertical;min-height:60px}
     <div class="section-header">
       <div class="section-title">⚙️ Налаштування</div>
     </div>
+
+    <div class="analytics-card" style="margin-bottom:16px">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+        <h3 style="margin:0">☁️ Акаунт та хмарна синхронізація</h3>
+        <span class="sync-badge" id="sync-status-badge" title="Статус хмарної синхронізації">
+          <span class="sync-dot"></span>
+          <span id="sync-status-text">Локально</span>
+        </span>
+      </div>
+      <p style="font-size:13px;color:var(--text-sec);margin-bottom:12px">Увійдіть за Email, щоб синхронізувати портфель між ноутбуком, iPhone та Android без втрати локальних даних.</p>
+      <div class="auth-bar" id="auth-bar" style="margin-left:0">
+        <div id="auth-logged-out" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;width:100%">
+          <input type="email" class="auth-input" id="auth-email-input" placeholder="Email для синхронізації…" autocomplete="email" style="flex:1;min-width:200px;max-width:340px;height:36px">
+          <button type="button" class="btn btn-primary btn-sm" id="btn-auth-login">Увійти</button>
+        </div>
+        <div id="auth-otp-step" style="display:none;align-items:center;gap:8px;flex-wrap:wrap;width:100%">
+          <input type="text" class="auth-input auth-otp-input" id="auth-otp-input" placeholder="Код з пошти" maxlength="8" inputmode="numeric" style="height:36px">
+          <button type="button" class="btn btn-primary btn-sm" id="btn-auth-verify">Підтвердити</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-auth-cancel" title="Скасувати">Скасувати</button>
+        </div>
+        <div id="auth-logged-in" style="display:none;align-items:center;gap:10px;flex-wrap:wrap">
+          <div class="auth-user-pill">
+            <span>☁️</span>
+            <span class="auth-user-email" id="auth-user-email"></span>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-auth-logout">Вийти</button>
+        </div>
+      </div>
+    </div>
+
     <div class="settings-grid">
       <div class="analytics-card">
         <h3>🕒 Налаштування часу та оновлення</h3>
@@ -919,6 +1111,42 @@ textarea.form-control{resize:vertical;min-height:60px}
   </div>
 </div>
 
+<!-- ===== EXPANDED EXCHANGE CHART MODAL ===== -->
+<div class="modal-overlay" id="modal-chart">
+  <div class="modal chart-modal-box">
+    <div class="modal-header">
+      <div class="chart-modal-header-info">
+        <span class="modal-title" id="chart-modal-title">BTC/USDT</span>
+        <span class="chart-modal-price" id="chart-modal-price">$0.00</span>
+        <span class="chart-modal-pct" id="chart-modal-pct">0.00%</span>
+      </div>
+      <button class="modal-close" onclick="closeModal('modal-chart')">&times;</button>
+    </div>
+    <div class="modal-body" style="padding:14px 18px">
+      <div class="chart-modal-toolbar">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <div class="chart-tf-tabs" id="chart-tf-tabs">
+            <button type="button" class="chart-tf-btn" data-tf="15m">15m</button>
+            <button type="button" class="chart-tf-btn active" data-tf="1h">1H</button>
+            <button type="button" class="chart-tf-btn" data-tf="4h">4H</button>
+            <button type="button" class="chart-tf-btn" data-tf="1d">1D</button>
+            <button type="button" class="chart-tf-btn" data-tf="1w">1W</button>
+          </div>
+          <div class="chart-tf-tabs" aria-label="Масштаб графіка">
+            <button type="button" class="chart-tf-btn" id="btn-chart-zoom-in" title="Наблизити">+</button>
+            <button type="button" class="chart-tf-btn" id="btn-chart-zoom-out" title="Віддалити">−</button>
+            <button type="button" class="chart-tf-btn" id="btn-chart-reset" title="Повернутися до поточної ціни">↻</button>
+          </div>
+        </div>
+        <div class="chart-ohlc-bar" id="chart-ohlc-bar">Наведіть або перетягніть графік</div>
+      </div>
+      <div class="expanded-chart-wrap" id="expanded-chart-wrap">
+        <canvas id="expanded-chart-canvas"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- ===== TOAST ===== -->
 <div class="toast" id="toast"></div>
 
@@ -930,6 +1158,11 @@ textarea.form-control{resize:vertical;min-height:60px}
 
 (function() {
 'use strict';
+
+// ============= SUPABASE CONFIG =============
+// Вставте ваші ключі з панелі Supabase: Project Settings -> API
+const SUPABASE_URL = 'https://YOUR_PROJECT_ID.supabase.co';
+const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
 
 // ============= CONFIGURATION =============
 const DB_NAME = 'CapitalTerminalDB';
@@ -1126,10 +1359,19 @@ function loadFromIDB() {
 }
 
 // ============= PERSISTENCE =============
-function saveState() {
+let _cloudSyncTimer = null;
+let _suppressCloudSync = false;
+
+function saveState(skipCloud = false) {
+  if (!skipCloud) {
+    state.settings.lastLocalEditAt = Date.now();
+  }
   const data = { assets: state.assets, operations: state.operations, notes: state.notes, settings: state.settings };
   try { localStorage.setItem(LS_KEY, JSON.stringify(data)); } catch(e) {}
   saveToIDB(data);
+  if (!skipCloud && !_suppressCloudSync) {
+    scheduleCloudSync();
+  }
 }
 
 async function loadState() {
@@ -1157,14 +1399,336 @@ async function loadState() {
   }
 
   // One-time cleanup of unverified/fake BTC purchase operation
-  if (!state.settings.cleanedFakeBtcV1) {
+  if (!state.settings.cleanedFakeBtcV2) {
     const isFakeBtc = o => /^(btc|bitcoin)$/i.test((o.assetName || '').trim()) && (o.type === 'buy' || o.type === 'add');
     const before = state.operations.length;
     state.operations = state.operations.filter(o => !isFakeBtc(o));
     state.settings.cleanedFakeBtcV1 = true;
+    state.settings.cleanedFakeBtcV2 = true;
     if (state.operations.length !== before) {
-      saveState();
+      saveState(true);
     }
+  }
+}
+
+// ============= SUPABASE AUTH & CLOUD SYNC =============
+let _sb = null;
+let _sbUser = null;
+let _pendingOtpEmail = '';
+let _syncingNow = false;
+
+function isSupabaseConfigured() {
+  return Boolean(
+    window.supabase &&
+    typeof window.supabase.createClient === 'function' &&
+    SUPABASE_URL &&
+    SUPABASE_ANON_KEY &&
+    !SUPABASE_URL.includes('YOUR_PROJECT_ID') &&
+    !SUPABASE_ANON_KEY.includes('YOUR_SUPABASE_ANON_KEY')
+  );
+}
+
+function setSyncStatus(status, customLabel) {
+  const badge = document.getElementById('sync-status-badge');
+  const text = document.getElementById('sync-status-text');
+  if (!badge || !text) return;
+  badge.className = 'sync-badge' + (status && status !== 'local' ? ' ' + status : '');
+  if (customLabel) {
+    text.textContent = customLabel;
+  } else if (status === 'synced') {
+    text.textContent = 'Синхронізовано';
+  } else if (status === 'syncing') {
+    text.textContent = 'Оновлення...';
+  } else if (status === 'error') {
+    text.textContent = 'Помилка синхр.';
+  } else if (status === 'offline') {
+    text.textContent = 'Офлайн (локально)';
+  } else {
+    text.textContent = 'Локально';
+  }
+}
+
+function updateAuthUI(user) {
+  _sbUser = user || null;
+  const loggedOutEl = document.getElementById('auth-logged-out');
+  const otpStepEl = document.getElementById('auth-otp-step');
+  const loggedInEl = document.getElementById('auth-logged-in');
+  const emailSpan = document.getElementById('auth-user-email');
+  if (!loggedOutEl || !otpStepEl || !loggedInEl) return;
+
+  if (_sbUser) {
+    loggedOutEl.style.display = 'none';
+    otpStepEl.style.display = 'none';
+    loggedInEl.style.display = 'flex';
+    if (emailSpan) emailSpan.textContent = _sbUser.email || 'Користувач';
+    if (!navigator.onLine) setSyncStatus('offline');
+  } else {
+    loggedInEl.style.display = 'none';
+    if (!_pendingOtpEmail) {
+      loggedOutEl.style.display = 'flex';
+      otpStepEl.style.display = 'none';
+    }
+    setSyncStatus(navigator.onLine ? 'local' : 'offline');
+  }
+}
+
+function hasLocalPortfolioData() {
+  return (state.assets && state.assets.length > 0) ||
+    (state.operations && state.operations.length > 0) ||
+    Boolean((state.notes || '').trim());
+}
+
+function mergePortfolioData(cloudData) {
+  const existingIds = new Set((cloudData.assets || []).map(a => a.id));
+  const extraAssets = (state.assets || []).filter(a => !existingIds.has(a.id));
+  const existingOpIds = new Set((cloudData.operations || []).map(o => o.id));
+  const extraOps = (state.operations || []).filter(o => !existingOpIds.has(o.id));
+  return {
+    assets: [...(cloudData.assets || []), ...extraAssets],
+    operations: [...(cloudData.operations || []), ...extraOps],
+    notes: cloudData.notes || state.notes || '',
+    settings: { ...state.settings, ...(cloudData.settings || {}) }
+  };
+}
+
+function applyCloudDataToLocal(cloudData, updatedAtIso, userId) {
+  _suppressCloudSync = true;
+  try {
+    state.assets = Array.isArray(cloudData.assets) ? cloudData.assets : [];
+    state.operations = Array.isArray(cloudData.operations) ? cloudData.operations : [];
+    state.notes = typeof cloudData.notes === 'string' ? cloudData.notes : '';
+    state.settings = {
+      ...state.settings,
+      ...(cloudData.settings || {}),
+      cloudUserId: userId,
+      cloudUpdatedAt: updatedAtIso || new Date().toISOString()
+    };
+    saveState(true);
+  } finally {
+    _suppressCloudSync = false;
+  }
+  renderAll();
+  connectLiveStreams();
+  if (state.assets.length > 0 && navigator.onLine) {
+    fetchPrices(false);
+  }
+}
+
+async function pushPortfolioToCloud() {
+  if (!_sb || !_sbUser || !navigator.onLine) {
+    if (!navigator.onLine) setSyncStatus('offline');
+    return;
+  }
+  if (_syncingNow) return;
+  _syncingNow = true;
+  setSyncStatus('syncing');
+  try {
+    const nowIso = new Date().toISOString();
+    state.settings.cloudUserId = _sbUser.id;
+    state.settings.cloudUpdatedAt = nowIso;
+    const payload = {
+      user_id: _sbUser.id,
+      data: {
+        assets: state.assets,
+        operations: state.operations,
+        notes: state.notes,
+        settings: state.settings
+      },
+      updated_at: nowIso
+    };
+    const { error } = await _sb.from('portfolios').upsert(payload, { onConflict: 'user_id' });
+    if (error) throw error;
+    saveState(true);
+    setSyncStatus('synced');
+  } catch (err) {
+    console.warn('Supabase push error:', err);
+    setSyncStatus('error');
+  } finally {
+    _syncingNow = false;
+  }
+}
+
+function scheduleCloudSync() {
+  if (!_sb || !_sbUser) return;
+  if (!navigator.onLine) {
+    setSyncStatus('offline');
+    return;
+  }
+  setSyncStatus('syncing');
+  if (_cloudSyncTimer) clearTimeout(_cloudSyncTimer);
+  _cloudSyncTimer = setTimeout(() => {
+    _cloudSyncTimer = null;
+    pushPortfolioToCloud();
+  }, 500);
+}
+
+async function syncPortfolioOnLogin(user) {
+  if (!_sb || !user || !navigator.onLine) {
+    if (!navigator.onLine) setSyncStatus('offline');
+    return;
+  }
+  setSyncStatus('syncing');
+  try {
+    const { data: row, error } = await _sb
+      .from('portfolios')
+      .select('data, updated_at')
+      .eq('user_id', user.id)
+      .maybeSingle();
+    if (error) throw error;
+
+    const cloudData = row && row.data ? row.data : null;
+    const cloudHasData = Boolean(
+      cloudData && (
+        (Array.isArray(cloudData.assets) && cloudData.assets.length > 0) ||
+        (Array.isArray(cloudData.operations) && cloudData.operations.length > 0) ||
+        Boolean((cloudData.notes || '').trim())
+      )
+    );
+    const localHasData = hasLocalPortfolioData();
+
+    if (!cloudHasData && localHasData) {
+      // Міграція без втрати даних: хмара порожня, завантажуємо локальний портфель
+      await pushPortfolioToCloud();
+      showToast('Локальний портфель синхронізовано у хмару', 'success');
+      return;
+    }
+
+    if (cloudHasData && !localHasData) {
+      applyCloudDataToLocal(cloudData, row.updated_at, user.id);
+      setSyncStatus('synced');
+      showToast('Портфель завантажено з хмари', 'success');
+      return;
+    }
+
+    if (cloudHasData && localHasData) {
+      const cloudTime = row.updated_at ? new Date(row.updated_at).getTime() : 0;
+      const localTime = Number(state.settings.lastLocalEditAt || 0);
+      const isFirstSyncOnDevice = state.settings.cloudUserId !== user.id;
+
+      if (isFirstSyncOnDevice) {
+        const merged = mergePortfolioData(cloudData);
+        applyCloudDataToLocal(merged, row.updated_at, user.id);
+        await pushPortfolioToCloud();
+        showToast('Локальні та хмарні дані об’єднано', 'success');
+      } else if (cloudTime > localTime) {
+        applyCloudDataToLocal(cloudData, row.updated_at, user.id);
+        setSyncStatus('synced');
+      } else {
+        await pushPortfolioToCloud();
+      }
+      return;
+    }
+
+    setSyncStatus('synced');
+  } catch (err) {
+    console.warn('Supabase sync error:', err);
+    setSyncStatus('error');
+  }
+}
+
+async function initSupabase() {
+  if (!isSupabaseConfigured()) {
+    setSyncStatus(navigator.onLine ? 'local' : 'offline');
+    return;
+  }
+  try {
+    _sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      auth: {
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: true
+      }
+    });
+
+    const { data, error } = await _sb.auth.getSession();
+    if (!error && data && data.session && data.session.user) {
+      updateAuthUI(data.session.user);
+      await syncPortfolioOnLogin(data.session.user);
+    } else {
+      updateAuthUI(null);
+    }
+
+    _sb.auth.onAuthStateChange(async (event, session) => {
+      const user = session ? session.user : null;
+      updateAuthUI(user);
+      if (event === 'SIGNED_IN' && user) {
+        _pendingOtpEmail = '';
+        await syncPortfolioOnLogin(user);
+      } else if (event === 'SIGNED_OUT') {
+        _pendingOtpEmail = '';
+        setSyncStatus(navigator.onLine ? 'local' : 'offline');
+      }
+    });
+  } catch (err) {
+    console.warn('Supabase init failed:', err);
+    setSyncStatus('error');
+  }
+}
+
+async function handleAuthLogin() {
+  const input = document.getElementById('auth-email-input');
+  const email = (input ? input.value : '').trim();
+  if (!email || !email.includes('@')) {
+    showToast('Введіть коректний Email', 'error');
+    return;
+  }
+  if (!_sb) {
+    showToast('Вставте SUPABASE_URL та SUPABASE_ANON_KEY у код', 'error');
+    return;
+  }
+  const btn = document.getElementById('btn-auth-login');
+  if (btn) btn.disabled = true;
+  try {
+    const redirectTo = window.location.origin + window.location.pathname;
+    const { error } = await _sb.auth.signInWithOtp({
+      email,
+      options: { emailRedirectTo: redirectTo }
+    });
+    if (error) throw error;
+    _pendingOtpEmail = email;
+    document.getElementById('auth-logged-out').style.display = 'none';
+    document.getElementById('auth-otp-step').style.display = 'flex';
+    document.getElementById('auth-otp-input').value = '';
+    showToast('Лист з посиланням та кодом надіслано на пошту', 'success');
+  } catch (err) {
+    showToast('Помилка входу: ' + (err.message || 'спробуйте ще раз'), 'error');
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+async function handleAuthVerifyOtp() {
+  if (!_sb || !_pendingOtpEmail) return;
+  const code = (document.getElementById('auth-otp-input')?.value || '').trim();
+  if (!code) {
+    showToast('Введіть код з пошти', 'error');
+    return;
+  }
+  const btn = document.getElementById('btn-auth-verify');
+  if (btn) btn.disabled = true;
+  try {
+    const { error } = await _sb.auth.verifyOtp({
+      email: _pendingOtpEmail,
+      token: code,
+      type: 'email'
+    });
+    if (error) throw error;
+    _pendingOtpEmail = '';
+    showToast('Вхід виконано успішно', 'success');
+  } catch (err) {
+    showToast('Невірний або прострочений код', 'error');
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+async function handleAuthLogout() {
+  if (!_sb) return;
+  try {
+    await _sb.auth.signOut();
+    showToast('Ви вийшли з акаунта', 'success');
+  } catch (err) {
+    showToast('Помилка виходу', 'error');
   }
 }
 
@@ -1783,7 +2347,10 @@ function updateLiveUI(changes = {}) {
     count: (p.byCategory.stocks?.count || 0) + (p.byCategory.metals?.count || 0),
   };
   renderCategoryStat('stocks', stocksMetals);
+  updateSectionKpis('crypto', a => a.category === 'crypto');
+  updateSectionKpis('stocks', a => a.category !== 'crypto');
   renderPieChart(p);
+  renderPnlBarChart(true);
 
   // Update individual asset cards & position rows in-place
   for (const a of state.assets) {
@@ -1811,6 +2378,12 @@ function updateLiveUI(changes = {}) {
       if (aPnlEl) {
         aPnlEl.textContent = `${aPnlSign}$${fmt(Math.abs(pnl), 2)} (${aPnlSign}${aPnlPct.toFixed(2)}%)`;
         aPnlEl.className = 'asset-pnl-pill tabular ' + aPnlClass;
+      }
+      if (dir) {
+        updateSparklineLastPoint(a);
+        if (_chartModalAssetId === a.id) {
+          updateExpandedChartLivePrice(a);
+        }
       }
     }
 
@@ -1864,22 +2437,29 @@ function renderDashboard() {
 
   // Pie chart
   renderPieChart(p);
+  renderPnlBarChart();
 
   // Positions list
   renderPositionsList(p.totalValue);
 }
 
 function renderCategoryStat(key, data) {
+  const valEl = document.getElementById(`cat-${key}-value`);
+  if (!valEl) return;
   const d = data || { value: 0, cost: 0, count: 0 };
   const pnl = d.value - d.cost;
   const pnlClass = pnl >= 0 ? 'pnl-positive' : 'pnl-negative';
   const pnlSign = pnl >= 0 ? '+' : '';
-  document.getElementById(`cat-${key}-value`).textContent = '$' + fmt(d.value, 2);
+  valEl.textContent = '$' + fmt(d.value, 2);
   const pnlEl = document.getElementById(`cat-${key}-pnl`);
-  pnlEl.textContent = pnlSign + '$' + fmt(Math.abs(pnl), 2);
-  pnlEl.className = 'cat-stat-value tabular ' + pnlClass;
-  document.getElementById(`cat-${key}-cost`).textContent = '$' + fmt(d.cost, 2);
-  document.getElementById(`cat-${key}-count`).textContent = d.count;
+  if (pnlEl) {
+    pnlEl.textContent = pnlSign + '$' + fmt(Math.abs(pnl), 2);
+    pnlEl.className = 'cat-stat-value tabular ' + pnlClass;
+  }
+  const costEl = document.getElementById(`cat-${key}-cost`);
+  if (costEl) costEl.textContent = '$' + fmt(d.cost, 2);
+  const cntEl = document.getElementById(`cat-${key}-count`);
+  if (cntEl) cntEl.textContent = d.count;
 }
 
 function renderPieChart(portfolio) {
@@ -1887,7 +2467,7 @@ function renderPieChart(portfolio) {
   if (!canvas) return;
   const ctx = canvas.getContext('2d');
   const dpr = window.devicePixelRatio || 1;
-  const size = 220;
+  const size = 240;
   canvas.width = size * dpr;
   canvas.height = size * dpr;
   canvas.style.width = size + 'px';
@@ -1895,13 +2475,17 @@ function renderPieChart(portfolio) {
   ctx.scale(dpr, dpr);
 
   const center = size / 2;
-  const radius = size / 2 - 10;
-  const innerR = radius * 0.55;
+  const radius = size / 2 - 8;
+  const innerR = radius * 0.44;
 
   ctx.clearRect(0, 0, size, size);
 
   const segments = [...state.assets]
-    .map(a => ({ label: a.name, value: a.quantity * a.currentPrice }))
+    .map(a => ({
+      label: a.name,
+      shortName: (a.ticker || a.name || '').trim().toUpperCase().slice(0, 6),
+      value: a.quantity * a.currentPrice
+    }))
     .filter(s => s.value > 0)
     .sort((a, b) => b.value - a.value)
     .map((s, idx) => ({ ...s, color: getAssetColor(idx) }));
@@ -1911,11 +2495,11 @@ function renderPieChart(portfolio) {
     ctx.beginPath();
     ctx.arc(center, center, radius, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#0c1322';
+    ctx.fillStyle = '#141926';
     ctx.beginPath();
     ctx.arc(center, center, innerR, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#64748b';
+    ctx.fillStyle = '#71717a';
     ctx.font = '13px system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -1936,20 +2520,47 @@ function renderPieChart(portfolio) {
     ctx.closePath();
     ctx.fillStyle = seg.color;
     ctx.fill();
-    ctx.strokeStyle = '#060a12';
+    ctx.strokeStyle = '#141926';
     ctx.lineWidth = 2;
     ctx.stroke();
+    seg._startAngle = startAngle;
+    seg._sliceAngle = sliceAngle;
     startAngle += sliceAngle;
   });
 
   // Inner circle (donut)
   ctx.beginPath();
   ctx.arc(center, center, innerR, 0, Math.PI * 2);
-  ctx.fillStyle = '#0c1322';
+  ctx.fillStyle = '#141926';
   ctx.fill();
 
+  // Labels on each slice (coin name + % share)
+  const labelR = (radius + innerR) / 2;
+  segments.forEach(seg => {
+    const pct = (seg.value / total) * 100;
+    if (pct < 4.5 && segments.length > 1) return;
+    const midAngle = seg._startAngle + seg._sliceAngle / 2;
+    const lx = center + Math.cos(midAngle) * labelR;
+    const ly = center + Math.sin(midAngle) * labelR;
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(0,0,0,0.68)';
+    ctx.fillStyle = '#ffffff';
+
+    ctx.font = '700 11px system-ui, sans-serif';
+    ctx.strokeText(seg.shortName, lx, ly - 6);
+    ctx.fillText(seg.shortName, lx, ly - 6);
+
+    ctx.font = '600 10px system-ui, sans-serif';
+    const pctText = pct.toFixed(1) + '%';
+    ctx.strokeText(pctText, lx, ly + 7);
+    ctx.fillText(pctText, lx, ly + 7);
+  });
+
   // Center text
-  ctx.fillStyle = '#e2e8f0';
+  ctx.fillStyle = '#f4f4f5';
   ctx.font = 'bold 16px system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -1965,6 +2576,175 @@ function renderPieChart(portfolio) {
       <span class="legend-value tabular">$${fmt(seg.value, 2)} (${pct}%)</span>
     </div>`;
   }).join('');
+}
+
+function updateSectionKpis(prefix, filterFn) {
+  const valEl = document.getElementById(`${prefix}-kpi-value`);
+  const costEl = document.getElementById(`${prefix}-kpi-cost`);
+  const pnlEl = document.getElementById(`${prefix}-kpi-pnl`);
+  const pctEl = document.getElementById(`${prefix}-kpi-pnl-pct`);
+  if (!valEl || !costEl || !pnlEl || !pctEl) return;
+
+  let totalVal = 0, totalCost = 0;
+  state.assets.filter(filterFn).forEach(a => {
+    totalVal += a.quantity * a.currentPrice;
+    totalCost += a.totalCost;
+  });
+  const pnl = totalVal - totalCost;
+  const pnlPct = totalCost > 0 ? (pnl / totalCost) * 100 : 0;
+  const pnlClass = pnl >= 0 ? 'pnl-positive' : 'pnl-negative';
+  const pnlSign = pnl >= 0 ? '+' : '';
+
+  valEl.textContent = '$' + fmt(totalVal, 2);
+  costEl.textContent = '$' + fmt(totalCost, 2);
+  pnlEl.textContent = pnlSign + '$' + fmt(Math.abs(pnl), 2);
+  pnlEl.className = 'kpi-value tabular ' + pnlClass;
+  pctEl.textContent = pnlSign + pnlPct.toFixed(2) + '%';
+  pctEl.className = 'kpi-sub tabular ' + pnlClass;
+}
+
+// ============= P&L BAR CHART WIDGET (REAL P&L ONLY) =============
+let _pnlPeriod = '1D';
+let _pnlBarsData = [];
+let _selectedPnlBarIdx = null;
+
+const PNL_PERIOD_CONFIG = {
+  '1D': { ms: 24 * 3600 * 1000, buckets: 12, label: 'День (1D)' },
+  '1W': { ms: 7 * 24 * 3600 * 1000, buckets: 7, label: 'Тиждень (1W)' },
+  '1M': { ms: 30 * 24 * 3600 * 1000, buckets: 10, label: 'Місяць (1M)' },
+  '1Y': { ms: 365 * 24 * 3600 * 1000, buckets: 12, label: 'Рік (1Y)' }
+};
+
+function formatBarTime(ts, period) {
+  if (!ts) return '';
+  const d = new Date(ts);
+  if (period === '1D') {
+    return d.toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' });
+  }
+  if (period === '1Y') {
+    return d.toLocaleDateString('uk-UA', { month: 'short', year: '2-digit' });
+  }
+  return d.toLocaleDateString('uk-UA', { day: '2-digit', month: '2-digit' });
+}
+
+function updatePnlSummaryDisplay(idx) {
+  const lblEl = document.getElementById('pnl-summary-label');
+  const valEl = document.getElementById('pnl-summary-val');
+  if (!lblEl || !valEl) return;
+
+  const cfg = PNL_PERIOD_CONFIG[_pnlPeriod] || PNL_PERIOD_CONFIG['1D'];
+  if (_pnlBarsData.length === 0) {
+    lblEl.textContent = `Реальний P&L • ${cfg.label}`;
+    valEl.textContent = '$0.00 (0.00%)';
+    valEl.className = 'pnl-summary-val tabular';
+    return;
+  }
+
+  let amount = 0;
+  let pct = 0;
+  if (idx !== null && idx >= 0 && idx < _pnlBarsData.length) {
+    const bar = _pnlBarsData[idx];
+    lblEl.textContent = bar.timeLabel ? `${bar.timeLabel}` : `Позиція #${idx + 1}`;
+    amount = bar.diff;
+    pct = bar.baseCost > 0 ? (bar.diff / bar.baseCost) * 100 : 0;
+  } else {
+    amount = _pnlBarsData.reduce((s, b) => s + b.diff, 0);
+    const totalBase = _pnlBarsData.reduce((s, b) => s + (b.baseCost || 0), 0);
+    pct = totalBase > 0 ? (amount / totalBase) * 100 : 0;
+    lblEl.textContent = `Реальний P&L • ${cfg.label}`;
+  }
+
+  const sign = amount >= 0 ? '+' : '-';
+  const pctSign = pct >= 0 ? '+' : '';
+  valEl.textContent = `${sign}$${fmt(Math.abs(amount), 2)} (${pctSign}${pct.toFixed(2)}%)`;
+  valEl.className = 'pnl-summary-val tabular ' + (amount >= 0 ? 'pnl-positive' : 'pnl-negative');
+}
+
+function drawPnlBarChartSVG() {
+  const svg = document.getElementById('pnl-bar-svg');
+  if (!svg) return;
+
+  const w = 360;
+  const h = 170;
+  const hasNonZero = _pnlBarsData.some(b => Math.abs(b.diff) > 0.0001);
+  if (_pnlBarsData.length === 0 || !hasNonZero) {
+    svg.innerHTML = `<text x="${w / 2}" y="${h / 2}" text-anchor="middle" fill="#71717a" font-size="12" font-family="system-ui, sans-serif">Немає реальних прибутків/збитків за період</text>`;
+    updatePnlSummaryDisplay(null);
+    return;
+  }
+
+  const padX = 10;
+  const padY = 16;
+  const zeroY = h / 2;
+  const maxAbs = Math.max(..._pnlBarsData.map(b => Math.abs(b.diff)), 0.01);
+  const availH = (h / 2) - padY;
+  const count = _pnlBarsData.length;
+  const slotW = (w - padX * 2) / count;
+  const barW = Math.max(8, Math.min(28, slotW * 0.62));
+
+  let html = `<line x1="${padX}" y1="${zeroY}" x2="${w - padX}" y2="${zeroY}" stroke="rgba(255,255,255,0.14)" stroke-width="1" stroke-dasharray="3 3"/>`;
+
+  _pnlBarsData.forEach((b, i) => {
+    if (Math.abs(b.diff) <= 0.0001) return;
+    const ratio = Math.min(1, Math.abs(b.diff) / maxAbs);
+    const barH = Math.max(4, ratio * availH);
+    const x = padX + i * slotW + (slotW - barW) / 2;
+    const isPos = b.diff >= 0;
+    const y = isPos ? (zeroY - barH) : zeroY;
+    const fill = isPos ? '#10b981' : '#f43f5e';
+    const isSelected = _selectedPnlBarIdx === i;
+    const stroke = isSelected ? '#ffffff' : 'none';
+    const strokeW = isSelected ? '1.5' : '0';
+    html += `<rect class="pnl-bar-rect" data-bar-idx="${i}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${barH.toFixed(1)}" rx="2.5" fill="${fill}" stroke="${stroke}" stroke-width="${strokeW}"/>`;
+  });
+
+  svg.innerHTML = html;
+  svg.querySelectorAll('.pnl-bar-rect').forEach(rect => {
+    rect.addEventListener('click', () => {
+      const idx = Number(rect.getAttribute('data-bar-idx'));
+      _selectedPnlBarIdx = _selectedPnlBarIdx === idx ? null : idx;
+      drawPnlBarChartSVG();
+    });
+  });
+
+  updatePnlSummaryDisplay(_selectedPnlBarIdx);
+}
+
+function renderPnlBarChart(fromLiveTick = false) {
+  const cfg = PNL_PERIOD_CONFIG[_pnlPeriod] || PNL_PERIOD_CONFIG['1D'];
+  const now = Date.now();
+  const startMs = now - cfg.ms;
+  const bucketMs = cfg.ms / cfg.buckets;
+
+  if (!fromLiveTick) _selectedPnlBarIdx = null;
+
+  // Realized P&L strictly from real sell operations within the selected period
+  const buckets = Array.from({ length: cfg.buckets }, (_, i) => ({
+    diff: 0,
+    baseCost: 0,
+    timeLabel: formatBarTime(startMs + (i + 1) * bucketMs, _pnlPeriod)
+  }));
+
+  (state.operations || []).forEach(op => {
+    if (op.type !== 'sell' || typeof op.realizedPnl !== 'number') return;
+    const ts = Number(op.timestamp || op.date || 0);
+    if (ts < startMs || ts > now) return;
+    const idx = Math.min(cfg.buckets - 1, Math.max(0, Math.floor((ts - startMs) / bucketMs)));
+    buckets[idx].diff += op.realizedPnl;
+    buckets[idx].baseCost += Math.abs(Number(op.total || 0) - op.realizedPnl);
+  });
+
+  // Current real unrealized P&L from actual held assets
+  const p = calcPortfolio();
+  if (state.assets.length > 0 && Math.abs(p.pnl) > 0.0001) {
+    const lastIdx = buckets.length - 1;
+    buckets[lastIdx].diff += p.pnl;
+    buckets[lastIdx].baseCost += p.totalCost;
+    buckets[lastIdx].timeLabel = 'Поточний портфель';
+  }
+
+  _pnlBarsData = buckets;
+  drawPnlBarChartSVG();
 }
 
 function renderPositionsList(totalValue) {
@@ -2000,6 +2780,539 @@ function renderPositionsList(totalValue) {
   }).join('');
 }
 
+// ============= ASSET SPARKLINES & EXCHANGE CHART MODAL =============
+const SPARK_CACHE_KEY = 'capital_spark_cache_v2';
+const SPARK_TTL_MS = 60000;
+let _sparkCache = (() => {
+  try {
+    const raw = localStorage.getItem(SPARK_CACHE_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch (e) { return {}; }
+})();
+
+function saveSparkCache() {
+  try { localStorage.setItem(SPARK_CACHE_KEY, JSON.stringify(_sparkCache)); } catch (e) {}
+}
+
+function buildFallbackSparkCandles(a) {
+  const start = Number(a.avgPrice) > 0 ? Number(a.avgPrice) : Number(a.currentPrice) || 1;
+  const end = Number(a.currentPrice) > 0 ? Number(a.currentPrice) : start;
+  const candles = [];
+  const steps = 16;
+  let prev = start;
+  for (let i = 0; i < steps; i++) {
+    const t = i / (steps - 1);
+    const close = i === steps - 1 ? end : start + (end - start) * t;
+    const high = Math.max(prev, close) * 1.002;
+    const low = Math.min(prev, close) * 0.998;
+    candles.push({ t: Date.now() - (steps - 1 - i) * 3600000, o: prev, h: high, l: low, c: close, v: 0 });
+    prev = close;
+  }
+  return candles;
+}
+
+function drawSparklineSVG(assetId, candles, labelText) {
+  const svg = document.querySelector(`[data-spark-svg="${assetId}"]`);
+  const priceEl = document.querySelector(`[data-spark-price="${assetId}"]`);
+  const lblEl = document.querySelector(`[data-spark-label="${assetId}"]`);
+  if (!svg || !candles || candles.length < 2) return;
+
+  if (lblEl && labelText) lblEl.textContent = labelText;
+
+  const first = candles[0].o || candles[0].c;
+  const last = candles[candles.length - 1].c;
+  const isUp = last >= first;
+  const lineColor = isUp ? '#10b981' : '#f43f5e';
+
+  if (priceEl) {
+    priceEl.textContent = `$${fmt(last)}`;
+    priceEl.className = 'asset-sparkline-price tabular ' + (isUp ? 'pnl-positive' : 'pnl-negative');
+  }
+
+  const w = 280;
+  const h = 32;
+  const padY = 2;
+  let min = Infinity;
+  let max = -Infinity;
+  candles.forEach(k => {
+    if (k.l < min) min = k.l;
+    if (k.h > max) max = k.h;
+  });
+  const span = max - min || (min * 0.01) || 1;
+  const yOf = val => h - padY - ((val - min) / span) * (h - padY * 2);
+
+  const n = candles.length;
+  const slot = w / n;
+  const bodyW = Math.max(2.2, Math.min(6, slot * 0.6));
+  const lastY = yOf(last);
+
+  let html = `<line x1="0" y1="${lastY.toFixed(1)}" x2="${w}" y2="${lastY.toFixed(1)}" stroke="${lineColor}" stroke-opacity="0.35" stroke-width="0.7" stroke-dasharray="2 2"/>`;
+
+  candles.forEach((k, i) => {
+    const cx = i * slot + slot / 2;
+    const bull = k.c >= k.o;
+    const col = bull ? '#10b981' : '#f43f5e';
+    const yH = yOf(k.h);
+    const yL = yOf(k.l);
+    const yO = yOf(k.o);
+    const yC = yOf(k.c);
+    const top = Math.min(yO, yC);
+    const bot = Math.max(yO, yC);
+    const bh = Math.max(1.2, bot - top);
+    html += `<line x1="${cx.toFixed(1)}" y1="${yH.toFixed(1)}" x2="${cx.toFixed(1)}" y2="${yL.toFixed(1)}" stroke="${col}" stroke-width="0.9"/>`;
+    html += `<rect x="${(cx - bodyW / 2).toFixed(1)}" y="${top.toFixed(1)}" width="${bodyW.toFixed(1)}" height="${bh.toFixed(1)}" fill="${col}" rx="0.5"/>`;
+  });
+
+  svg.innerHTML = html;
+}
+
+function updateSparklineLastPoint(a) {
+  const sym = resolveSymbol(a);
+  const cacheKey = `${a.category}:${sym || a.id}`;
+  const entry = _sparkCache[cacheKey];
+  if (entry && Array.isArray(entry.candles) && entry.candles.length >= 2) {
+    const last = entry.candles[entry.candles.length - 1];
+    last.c = a.currentPrice;
+    if (a.currentPrice > last.h) last.h = a.currentPrice;
+    if (a.currentPrice < last.l) last.l = a.currentPrice;
+    drawSparklineSVG(a.id, entry.candles, entry.label);
+  }
+}
+
+async function fetchExchangeKlines(a, interval = '15m', limit = 32, endTime = null) {
+  const sym = resolveSymbol(a);
+  if (!navigator.onLine || a.manualPrice !== null || !sym) return null;
+  const isCrypto = a.category === 'crypto' && !STABLECOINS.has(sym);
+  const isGold = a.category === 'metals' && (sym === 'XAU' || sym === 'GOLD');
+  if (!isCrypto && !isGold) return null;
+
+  const pair = isGold ? 'PAXGUSDT' : `${sym}USDT`;
+  try {
+    let url = `https://api.binance.com/api/v3/klines?symbol=${encodeURIComponent(pair)}&interval=${interval}&limit=${limit}`;
+    if (endTime) url += `&endTime=${endTime}`;
+    const res = await fetch(url);
+    if (res.ok) {
+      const klines = await res.json();
+      if (Array.isArray(klines) && klines.length >= 2) {
+        return klines.map(k => ({
+          t: Number(k[0]),
+          o: parseFloat(k[1]),
+          h: parseFloat(k[2]),
+          l: parseFloat(k[3]),
+          c: parseFloat(k[4]),
+          v: parseFloat(k[5]) || 0
+        })).filter(k => !isNaN(k.c) && k.c > 0);
+      }
+    }
+  } catch (e) {}
+
+  if (!endTime && a.category === 'crypto') {
+    const cgId = COINGECKO_MAP[(a.ticker || '').toLowerCase()] || COINGECKO_MAP[(a.name || '').toLowerCase()];
+    if (cgId) {
+      try {
+        const days = interval === '1w' ? 365 : interval === '1d' ? 90 : interval === '4h' ? 30 : 7;
+        const res = await fetch(`https://api.coingecko.com/api/v3/coins/${encodeURIComponent(cgId)}/market_chart?vs_currency=usd&days=${days}`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data && Array.isArray(data.prices) && data.prices.length >= 2) {
+            const step = Math.max(1, Math.floor(data.prices.length / Math.min(limit, 180)));
+            const pts = data.prices.filter((_, i) => i % step === 0);
+            return pts.map((p, i) => {
+              const prev = i > 0 ? pts[i - 1][1] : p[1];
+              const cur = p[1];
+              return { t: p[0], o: prev, h: Math.max(prev, cur), l: Math.min(prev, cur), c: cur, v: 0 };
+            });
+          }
+        }
+      } catch (e) {}
+    }
+  }
+  return null;
+}
+
+async function fetchAssetSparkline(a) {
+  const sym = resolveSymbol(a);
+  const cacheKey = `${a.category}:${sym || a.id}`;
+  const cached = _sparkCache[cacheKey];
+  const now = Date.now();
+
+  if (cached && Array.isArray(cached.candles) && cached.candles.length >= 2) {
+    drawSparklineSVG(a.id, cached.candles, cached.label);
+    if (now - cached.ts < SPARK_TTL_MS || !navigator.onLine) return;
+  }
+
+  let candles = await fetchExchangeKlines(a, '15m', 32);
+  let label = 'LIVE • 15m';
+
+  if (!candles || candles.length < 2) {
+    if (cached && Array.isArray(cached.candles) && cached.candles.length >= 2) {
+      candles = cached.candles;
+      label = cached.label;
+    } else {
+      candles = buildFallbackSparkCandles(a);
+      label = 'Ціна';
+    }
+  }
+
+  _sparkCache[cacheKey] = { candles, label, ts: now };
+  saveSparkCache();
+  drawSparklineSVG(a.id, candles, label);
+}
+
+function refreshAssetSparklines(assets) {
+  (assets || []).forEach(a => {
+    const sym = resolveSymbol(a);
+    const cacheKey = `${a.category}:${sym || a.id}`;
+    const cached = _sparkCache[cacheKey];
+    if (cached && Array.isArray(cached.candles)) {
+      drawSparklineSVG(a.id, cached.candles, cached.label);
+    } else {
+      drawSparklineSVG(a.id, buildFallbackSparkCandles(a), 'Ціна');
+    }
+    fetchAssetSparkline(a);
+  });
+}
+
+// ============= EXPANDED EXCHANGE CHART MODAL (PAN & ZOOM) =============
+let _chartModalAssetId = null;
+let _chartModalTf = '1h';
+let _chartModalCandles = [];
+let _chartHoverIdx = null; // index within visible slice
+let _chartHoverX = null;   // exact cursor X in CSS px
+let _chartHoverY = null;   // exact cursor Y in CSS px
+let _chartViewStart = 0;   // index in _chartModalCandles
+let _chartViewCount = 60;  // visible candle slots
+let _chartLoadingMore = false;
+let _chartNoMoreHistory = false;
+
+const TF_DEFAULT_FETCH = 500;
+const TF_DEFAULT_VIEW = 60;
+const CHART_MIN_ZOOM = 12;
+const CHART_MAX_ZOOM = 240;
+
+function clampChartView() {
+  const total = _chartModalCandles.length;
+  if (total === 0) {
+    _chartViewStart = 0;
+    return;
+  }
+  _chartViewCount = Math.max(CHART_MIN_ZOOM, Math.min(Math.min(CHART_MAX_ZOOM, total), _chartViewCount));
+  // Allow panning the last candle up to the middle (50%) of the chart
+  const minVisibleRight = Math.max(1, Math.floor(_chartViewCount * 0.5));
+  const maxStart = Math.max(0, total - minVisibleRight);
+  _chartViewStart = Math.max(0, Math.min(maxStart, _chartViewStart));
+}
+
+function resetExpandedChartView() {
+  _chartViewCount = Math.min(TF_DEFAULT_VIEW, Math.max(CHART_MIN_ZOOM, _chartModalCandles.length));
+  const rightMargin = Math.min(6, Math.floor(_chartViewCount * 0.1));
+  _chartViewStart = Math.max(0, _chartModalCandles.length - _chartViewCount + rightMargin);
+  clampChartView();
+  _chartHoverIdx = null;
+  _chartHoverX = null;
+  _chartHoverY = null;
+  drawExpandedChart();
+}
+
+function zoomExpandedChart(factor, anchorRatio = 0.5) {
+  if (_chartModalCandles.length < 2) return;
+  const oldCount = _chartViewCount;
+  const newCount = Math.round(Math.max(CHART_MIN_ZOOM, Math.min(Math.min(CHART_MAX_ZOOM, _chartModalCandles.length), oldCount * factor)));
+  if (newCount === oldCount) return;
+  const anchorIdx = _chartViewStart + anchorRatio * oldCount;
+  _chartViewCount = newCount;
+  _chartViewStart = Math.round(anchorIdx - anchorRatio * newCount);
+  clampChartView();
+  if (_chartViewStart < 25) maybeLoadOlderCandles();
+  drawExpandedChart();
+}
+
+async function maybeLoadOlderCandles() {
+  if (_chartLoadingMore || _chartNoMoreHistory || _chartModalCandles.length === 0) return;
+  const a = state.assets.find(x => x.id === _chartModalAssetId);
+  if (!a) return;
+  _chartLoadingMore = true;
+  try {
+    const oldestTs = _chartModalCandles[0].t;
+    const older = await fetchExchangeKlines(a, _chartModalTf, 500, oldestTs - 1);
+    if (!older || older.length < 2) {
+      _chartNoMoreHistory = true;
+      return;
+    }
+    const filtered = older.filter(c => c.t < oldestTs);
+    if (filtered.length === 0) {
+      _chartNoMoreHistory = true;
+      return;
+    }
+    _chartModalCandles = [...filtered, ..._chartModalCandles];
+    _chartViewStart += filtered.length;
+    clampChartView();
+    drawExpandedChart();
+  } finally {
+    _chartLoadingMore = false;
+  }
+}
+
+function updateExpandedChartHeader(a) {
+  const priceEl = document.getElementById('chart-modal-price');
+  const pctEl = document.getElementById('chart-modal-pct');
+  if (!priceEl || !pctEl || !a) return;
+
+  const visible = _chartModalCandles.slice(_chartViewStart, _chartViewStart + _chartViewCount);
+  const last = _chartModalCandles.length > 0 ? _chartModalCandles[_chartModalCandles.length - 1].c : a.currentPrice;
+  const first = visible.length > 0 ? (visible[0].o || visible[0].c) : last;
+  const refLast = visible.length > 0 ? visible[visible.length - 1].c : last;
+  const pct = first > 0 ? ((refLast - first) / first) * 100 : 0;
+  const isUp = pct >= 0;
+
+  priceEl.textContent = '$' + fmt(last);
+  pctEl.textContent = (isUp ? '+' : '') + pct.toFixed(2) + '%';
+  pctEl.className = 'chart-modal-pct ' + (isUp ? 'pnl-positive' : 'pnl-negative');
+}
+
+function updateExpandedChartLivePrice(a) {
+  if (!_chartModalAssetId || _chartModalAssetId !== a.id || _chartModalCandles.length === 0) return;
+  const last = _chartModalCandles[_chartModalCandles.length - 1];
+  last.c = a.currentPrice;
+  if (a.currentPrice > last.h) last.h = a.currentPrice;
+  if (a.currentPrice < last.l) last.l = a.currentPrice;
+  updateExpandedChartHeader(a);
+  drawExpandedChart();
+}
+
+function updateOhlcBar(visible, localIdx, cursorPrice = null) {
+  const bar = document.getElementById('chart-ohlc-bar');
+  if (!bar) return;
+  const c = (localIdx !== null && localIdx >= 0 && localIdx < visible.length)
+    ? visible[localIdx]
+    : visible[visible.length - 1];
+  if (!c) {
+    bar.textContent = 'Немає даних';
+    return;
+  }
+  const d = new Date(c.t);
+  const dtStr = _chartModalTf === '1d' || _chartModalTf === '1w'
+    ? d.toLocaleDateString('uk-UA', { day: '2-digit', month: '2-digit', year: '2-digit' })
+    : d.toLocaleString('uk-UA', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  const col = c.c >= c.o ? 'var(--green)' : 'var(--red)';
+  const curStr = cursorPrice !== null ? ` <span>Курсор: <b style="color:var(--cyan)">$${fmt(cursorPrice)}</b></span>` : '';
+  bar.innerHTML = `<span>${dtStr}</span> <span>O: <b style="color:${col}">$${fmt(c.o)}</b></span> <span>H: <b style="color:${col}">$${fmt(c.h)}</b></span> <span>L: <b style="color:${col}">$${fmt(c.l)}</b></span> <span>C: <b style="color:${col}">$${fmt(c.c)}</b></span>${curStr}`;
+}
+
+function drawExpandedChart() {
+  const canvas = document.getElementById('expanded-chart-canvas');
+  const wrap = document.getElementById('expanded-chart-wrap');
+  if (!canvas || !wrap) return;
+
+  const w = wrap.clientWidth || 760;
+  const h = wrap.clientHeight || 340;
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = w * dpr;
+  canvas.height = h * dpr;
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+
+  if (_chartModalCandles.length < 2) {
+    ctx.fillStyle = '#71717a';
+    ctx.font = '13px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('Завантаження ринкових даних…', w / 2, h / 2);
+    return;
+  }
+
+  clampChartView();
+  const visible = _chartModalCandles.slice(_chartViewStart, _chartViewStart + _chartViewCount);
+  if (visible.length < 1) return;
+
+  const a = state.assets.find(x => x.id === _chartModalAssetId);
+  if (a) updateExpandedChartHeader(a);
+
+  const padL = 10;
+  const padR = 72;
+  const padT = 16;
+  const padB = 28;
+  const plotW = w - padL - padR;
+  const plotH = h - padT - padB;
+  const priceH = plotH;
+
+  let minP = Infinity, maxP = -Infinity;
+  visible.forEach(c => {
+    if (c.l < minP) minP = c.l;
+    if (c.h > maxP) maxP = c.h;
+  });
+  const span = maxP - minP || (minP * 0.02) || 1;
+  minP -= span * 0.06;
+  maxP += span * 0.06;
+  const totalSpan = maxP - minP;
+  const yOf = p => padT + (1 - (p - minP) / totalSpan) * priceH;
+  const priceOfY = y => maxP - ((y - padT) / priceH) * totalSpan;
+
+  // Grid lines & right Y-axis price scale
+  const gridRows = 5;
+  ctx.font = '10px system-ui, sans-serif';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  for (let i = 0; i <= gridRows; i++) {
+    const gy = padT + (i / gridRows) * priceH;
+    const priceVal = maxP - (i / gridRows) * totalSpan;
+    ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(padL, gy);
+    ctx.lineTo(w - padR, gy);
+    ctx.stroke();
+
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillText('$' + fmt(priceVal), w - padR + 6, gy);
+  }
+
+  // Candlesticks only (no volume bars at bottom)
+  const slot = plotW / _chartViewCount;
+  const candleW = Math.max(2, Math.min(18, slot * 0.66));
+
+  visible.forEach((c, i) => {
+    const cx = padL + i * slot + slot / 2;
+    const bull = c.c >= c.o;
+    const col = bull ? '#10b981' : '#f43f5e';
+
+    const yH = yOf(c.h);
+    const yL = yOf(c.l);
+    const yO = yOf(c.o);
+    const yC = yOf(c.c);
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(cx, yH);
+    ctx.lineTo(cx, yL);
+    ctx.stroke();
+
+    const top = Math.min(yO, yC);
+    const bh = Math.max(1.5, Math.abs(yC - yO));
+    ctx.fillStyle = col;
+    ctx.fillRect(cx - candleW / 2, top, candleW, bh);
+  });
+
+  // Live price dashed line if latest candle is in or near view
+  const globalLast = _chartModalCandles[_chartModalCandles.length - 1];
+  if (globalLast.c >= minP && globalLast.c <= maxP) {
+    const lastY = yOf(globalLast.c);
+    const lastCol = globalLast.c >= globalLast.o ? '#10b981' : '#f43f5e';
+    ctx.save();
+    ctx.setLineDash([4, 3]);
+    ctx.strokeStyle = lastCol;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(padL, lastY);
+    ctx.lineTo(w - padR, lastY);
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.fillStyle = lastCol;
+    ctx.fillRect(w - padR + 2, lastY - 9, padR - 4, 18);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 10px system-ui, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('$' + fmt(globalLast.c), w - padR + 6, lastY);
+  }
+
+  // X-axis time labels
+  ctx.fillStyle = '#71717a';
+  ctx.font = '10px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  const visCount = visible.length;
+  const labelCount = Math.min(5, visCount);
+  for (let i = 0; i < labelCount; i++) {
+    const idx = Math.min(visCount - 1, Math.round((i / Math.max(1, labelCount - 1)) * (visCount - 1)));
+    const cx = padL + idx * slot + slot / 2;
+    const d = new Date(visible[idx].t);
+    const txt = _chartModalTf === '1d' || _chartModalTf === '1w'
+      ? d.toLocaleDateString('uk-UA', { day: '2-digit', month: '2-digit', year: '2-digit' })
+      : d.toLocaleString('uk-UA', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+    ctx.fillText(txt, cx, h - 10);
+  }
+
+  // Interactive free-moving crosshair at exact cursor X, Y
+  let cursorPrice = null;
+  if (_chartHoverX !== null && _chartHoverY !== null) {
+    const hx = Math.max(padL, Math.min(w - padR, _chartHoverX));
+    const hy = Math.max(padT, Math.min(padT + priceH, _chartHoverY));
+    cursorPrice = priceOfY(hy);
+
+    ctx.save();
+    ctx.setLineDash([3, 3]);
+    ctx.strokeStyle = 'rgba(255,255,255,0.48)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(hx, padT);
+    ctx.lineTo(hx, padT + plotH);
+    ctx.moveTo(padL, hy);
+    ctx.lineTo(w - padR, hy);
+    ctx.stroke();
+    ctx.restore();
+
+    // Right Y-axis cursor price badge
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(w - padR + 2, hy - 9, padR - 4, 18);
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = 'bold 10px system-ui, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('$' + fmt(cursorPrice), w - padR + 6, hy);
+
+    // Bottom X-axis cursor time badge if hovering a candle
+    if (_chartHoverIdx !== null && _chartHoverIdx >= 0 && _chartHoverIdx < visible.length) {
+      const d = new Date(visible[_chartHoverIdx].t);
+      const dtStr = _chartModalTf === '1d' || _chartModalTf === '1w'
+        ? d.toLocaleDateString('uk-UA', { day: '2-digit', month: '2-digit', year: '2-digit' })
+        : d.toLocaleString('uk-UA', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+      const bw = 82;
+      const bx = Math.max(padL, Math.min(w - padR - bw, hx - bw / 2));
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(bx, h - 20, bw, 16);
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 9.5px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(dtStr, bx + bw / 2, h - 12);
+    }
+  }
+
+  updateOhlcBar(visible, _chartHoverIdx, cursorPrice);
+}
+
+async function loadExpandedChart() {
+  const a = state.assets.find(x => x.id === _chartModalAssetId);
+  if (!a) return;
+  _chartHoverIdx = null;
+  _chartNoMoreHistory = false;
+  _chartModalCandles = [];
+  drawExpandedChart();
+
+  let candles = await fetchExchangeKlines(a, _chartModalTf, TF_DEFAULT_FETCH);
+  if (!candles || candles.length < 2) {
+    candles = buildFallbackSparkCandles(a);
+    _chartNoMoreHistory = true;
+  }
+  _chartModalCandles = candles;
+  resetExpandedChartView();
+  updateExpandedChartHeader(a);
+}
+
+function openChartModal(assetId) {
+  const a = state.assets.find(x => x.id === assetId);
+  if (!a) return;
+  _chartModalAssetId = assetId;
+  const sym = resolveSymbol(a);
+  const titleEl = document.getElementById('chart-modal-title');
+  if (titleEl) {
+    titleEl.textContent = a.category === 'crypto' && sym ? `${a.name} (${sym}/USDT)` : a.name;
+  }
+  openModal('modal-chart');
+  loadExpandedChart();
+}
+window.openChartModal = openChartModal;
+
 // ============= ASSET CARDS =============
 function renderAssetCard(a, idx = 0) {
   const val = a.quantity * a.currentPrice;
@@ -2027,6 +3340,16 @@ function renderAssetCard(a, idx = 0) {
         </div>
       </div>
       <div class="asset-pnl-pill tabular ${pnlClass}" data-field="pnl">${pnlSign}$${fmt(Math.abs(pnl), 2)} (${pnlSign}${pnlPct.toFixed(2)}%)</div>
+    </div>
+    <div class="asset-sparkline-box" data-spark-box="${a.id}" onclick="openChartModal('${a.id}')" title="Натисніть, щоб розгорнути графік">
+      <div class="asset-sparkline-head">
+        <span class="asset-sparkline-label" data-spark-label="${a.id}">LIVE • 15m</span>
+        <span class="asset-sparkline-right">
+          <span class="asset-sparkline-price tabular" data-spark-price="${a.id}">$${fmt(a.currentPrice)}</span>
+          <span class="asset-sparkline-expand">⤢</span>
+        </span>
+      </div>
+      <svg class="asset-sparkline-svg" data-spark-svg="${a.id}" viewBox="0 0 280 32" preserveAspectRatio="none"></svg>
     </div>
     <div class="asset-metrics">
       <div class="metric-box">
@@ -2062,23 +3385,29 @@ function renderAssetCard(a, idx = 0) {
 }
 
 function renderCryptoSection() {
+  updateSectionKpis('crypto', a => a.category === 'crypto');
   const list = document.getElementById('crypto-assets-list');
   const assets = state.assets.filter(a => a.category === 'crypto');
   if (assets.length === 0) {
     list.innerHTML = '<div class="empty-state"><p>Немає крипто-активів</p><button class="btn btn-primary" onclick="openAddModal(\'crypto\')">+ Додати першу крипту</button></div>';
     return;
   }
-  list.innerHTML = assets.sort((a, b) => (b.quantity * b.currentPrice) - (a.quantity * a.currentPrice)).map((a, i) => renderAssetCard(a, i)).join('');
+  const sorted = assets.sort((a, b) => (b.quantity * b.currentPrice) - (a.quantity * a.currentPrice));
+  list.innerHTML = sorted.map((a, i) => renderAssetCard(a, i)).join('');
+  refreshAssetSparklines(sorted);
 }
 
 function renderStocksSection() {
+  updateSectionKpis('stocks', a => a.category !== 'crypto');
   const list = document.getElementById('stocks-assets-list');
   const assets = state.assets.filter(a => a.category !== 'crypto');
   if (assets.length === 0) {
     list.innerHTML = '<div class="empty-state"><p>Немає акцій, металів чи інших активів</p><button class="btn btn-blue" onclick="openAddModal(\'stocks\')">+ Додати актив</button></div>';
     return;
   }
-  list.innerHTML = assets.sort((a, b) => (b.quantity * b.currentPrice) - (a.quantity * a.currentPrice)).map((a, i) => renderAssetCard(a, i + 4)).join('');
+  const sorted = assets.sort((a, b) => (b.quantity * b.currentPrice) - (a.quantity * a.currentPrice));
+  list.innerHTML = sorted.map((a, i) => renderAssetCard(a, i + 4)).join('');
+  refreshAssetSparklines(sorted);
 }
 
 // ============= OPERATIONS & SALES STATS =============
@@ -2858,11 +4187,192 @@ function setupEvents() {
     updateLiveStatus('online');
     connectLiveStreams();
     fetchPrices(false);
+    if (_sbUser) {
+      pushPortfolioToCloud();
+    } else {
+      setSyncStatus('local');
+    }
   });
   window.addEventListener('offline', () => {
     updateLiveStatus('offline');
+    setSyncStatus('offline');
     if (_ws) { try { _ws.close(); } catch(e) {} _ws = null; }
   });
+
+  // Supabase Auth events
+  document.getElementById('btn-auth-login')?.addEventListener('click', handleAuthLogin);
+  document.getElementById('auth-email-input')?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') handleAuthLogin();
+  });
+  document.getElementById('btn-auth-verify')?.addEventListener('click', handleAuthVerifyOtp);
+  document.getElementById('auth-otp-input')?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') handleAuthVerifyOtp();
+  });
+  document.getElementById('btn-auth-cancel')?.addEventListener('click', () => {
+    _pendingOtpEmail = '';
+    document.getElementById('auth-otp-step').style.display = 'none';
+    document.getElementById('auth-logged-out').style.display = 'flex';
+  });
+  document.getElementById('btn-auth-logout')?.addEventListener('click', handleAuthLogout);
+
+  // P&L Bar Chart period switcher
+  document.querySelectorAll('#pnl-period-tabs .pnl-period-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const period = btn.getAttribute('data-period');
+      if (!period || period === _pnlPeriod) return;
+      _pnlPeriod = period;
+      document.querySelectorAll('#pnl-period-tabs .pnl-period-btn').forEach(b => {
+        b.classList.toggle('active', b === btn);
+      });
+      renderPnlBarChart();
+    });
+  });
+
+  // Expanded Exchange Chart timeframe switcher & crosshair
+  document.querySelectorAll('#chart-tf-tabs .chart-tf-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const tf = btn.getAttribute('data-tf');
+      if (!tf || tf === _chartModalTf) return;
+      _chartModalTf = tf;
+      document.querySelectorAll('#chart-tf-tabs .chart-tf-btn').forEach(b => {
+        b.classList.toggle('active', b === btn);
+      });
+      loadExpandedChart();
+    });
+  });
+
+  document.getElementById('btn-chart-zoom-in')?.addEventListener('click', () => zoomExpandedChart(0.75, 0.5));
+  document.getElementById('btn-chart-zoom-out')?.addEventListener('click', () => zoomExpandedChart(1.33, 0.5));
+  document.getElementById('btn-chart-reset')?.addEventListener('click', () => resetExpandedChartView());
+
+  const expCanvas = document.getElementById('expanded-chart-canvas');
+  if (expCanvas) {
+    let dragging = false;
+    let dragStartX = 0;
+    let dragStartView = 0;
+    let pinchDist = 0;
+
+    const updateHover = (clientX, clientY) => {
+      if (_chartModalCandles.length < 2) return;
+      const rect = expCanvas.getBoundingClientRect();
+      const padL = 10, padR = 72;
+      const plotW = Math.max(1, rect.width - padL - padR);
+      const relX = clientX - rect.left - padL;
+      const relY = clientY - rect.top;
+      const idx = Math.max(0, Math.min(_chartViewCount - 1, Math.floor((relX / plotW) * _chartViewCount)));
+      _chartHoverIdx = idx;
+      _chartHoverX = clientX - rect.left;
+      _chartHoverY = relY;
+      drawExpandedChart();
+    };
+
+    expCanvas.addEventListener('mousedown', (e) => {
+      if (e.button !== 0 || _chartModalCandles.length < 2) return;
+      dragging = true;
+      dragStartX = e.clientX;
+      dragStartView = _chartViewStart;
+      expCanvas.style.cursor = 'grabbing';
+      updateHover(e.clientX, e.clientY);
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!dragging) return;
+      const rect = expCanvas.getBoundingClientRect();
+      const plotW = Math.max(1, rect.width - 82);
+      const pxPerCandle = plotW / Math.max(1, _chartViewCount);
+      const deltaCandles = Math.round((dragStartX - e.clientX) / pxPerCandle);
+      const nextStart = dragStartView + deltaCandles;
+      if (nextStart !== _chartViewStart) {
+        _chartViewStart = nextStart;
+        clampChartView();
+        if (_chartViewStart < 25) maybeLoadOlderCandles();
+        drawExpandedChart();
+      }
+    });
+
+    window.addEventListener('mouseup', () => {
+      if (!dragging) return;
+      dragging = false;
+      expCanvas.style.cursor = 'crosshair';
+    });
+
+    expCanvas.addEventListener('mousemove', (e) => {
+      if (!dragging) updateHover(e.clientX, e.clientY);
+    });
+
+    expCanvas.addEventListener('click', (e) => {
+      updateHover(e.clientX, e.clientY);
+    });
+
+    expCanvas.addEventListener('wheel', (e) => {
+      if (_chartModalCandles.length < 2) return;
+      e.preventDefault();
+      const rect = expCanvas.getBoundingClientRect();
+      const padL = 10, padR = 72;
+      const plotW = Math.max(1, rect.width - padL - padR);
+      const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left - padL) / plotW));
+      const factor = e.deltaY < 0 ? 0.85 : 1.18;
+      zoomExpandedChart(factor, ratio);
+    }, { passive: false });
+
+    expCanvas.addEventListener('dblclick', () => resetExpandedChartView());
+
+    expCanvas.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 1) {
+        dragging = true;
+        dragStartX = e.touches[0].clientX;
+        dragStartView = _chartViewStart;
+        pinchDist = 0;
+      } else if (e.touches.length === 2) {
+        dragging = false;
+        pinchDist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+      }
+    }, { passive: true });
+
+    expCanvas.addEventListener('touchmove', (e) => {
+      if (e.touches.length === 1 && dragging) {
+        const rect = expCanvas.getBoundingClientRect();
+        const plotW = Math.max(1, rect.width - 82);
+        const pxPerCandle = plotW / Math.max(1, _chartViewCount);
+        const deltaCandles = Math.round((dragStartX - e.touches[0].clientX) / pxPerCandle);
+        const nextStart = dragStartView + deltaCandles;
+        if (nextStart !== _chartViewStart) {
+          _chartViewStart = nextStart;
+          clampChartView();
+          if (_chartViewStart < 25) maybeLoadOlderCandles();
+          drawExpandedChart();
+        }
+        updateHover(e.touches[0].clientX, e.touches[0].clientY);
+      } else if (e.touches.length === 2 && pinchDist > 0) {
+        const newDist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+        if (Math.abs(newDist - pinchDist) > 10) {
+          const factor = pinchDist / Math.max(1, newDist);
+          pinchDist = newDist;
+          zoomExpandedChart(factor, 0.5);
+        }
+      }
+    }, { passive: true });
+
+    expCanvas.addEventListener('touchend', () => {
+      dragging = false;
+      pinchDist = 0;
+    });
+
+    expCanvas.addEventListener('mouseleave', () => {
+      if (!dragging) {
+        _chartHoverIdx = null;
+        _chartHoverX = null;
+        _chartHoverY = null;
+        drawExpandedChart();
+      }
+    });
+  }
 
   // Close modals on overlay click
   document.querySelectorAll('.modal-overlay').forEach(overlay => {
@@ -2924,6 +4434,7 @@ async function init() {
   }
 
   restartLivePolling();
+  initSupabase();
 }
 
 // Run

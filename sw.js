@@ -1,4 +1,4 @@
-const CACHE_NAME = 'capital-terminal-v7';
+const CACHE_NAME = 'capital-cache-v2';
 const STATIC_ASSETS = [
   './',
   './index.html',
@@ -7,7 +7,7 @@ const STATIC_ASSETS = [
   './icons/icon-512.svg'
 ];
 
-// Install — cache static assets
+// Install — cache static assets and activate immediately
 self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(CACHE_NAME)
@@ -16,70 +16,86 @@ self.addEventListener('install', event => {
   );
 });
 
-// Activate — clean old caches
+// Activate — clean old caches and take control immediately
 self.addEventListener('activate', event => {
   event.waitUntil(
-    caches.keys().then(keys =>
-      Promise.all(
-        keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k))
-      )
-    ).then(() => self.clients.claim())
+    caches.keys()
+      .then(keys => Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k))))
+      .then(() => self.clients.claim())
   );
 });
 
-// Fetch — network-first for APIs, cache-first for app shell
+// Fetch — Network First for HTML & core scripts; Network-only for Supabase & local proxy
 self.addEventListener('fetch', event => {
-  const url = event.request.url;
+  const req = event.request;
+  const url = req.url;
 
-  // Network-only for local stock proxy
-  if (url.includes('/api/stock')) {
-    event.respondWith(fetch(event.request));
+  if (req.method !== 'GET') return;
+
+  // Network-only for local stock proxy & Supabase auth/rest
+  if (url.includes('/api/stock') || url.includes('supabase.co')) {
+    event.respondWith(fetch(req));
     return;
   }
 
-  // Network-first for price APIs
-  if (url.includes('api.coingecko.com') || url.includes('api.binance.com') || url.includes('api.gold-api.com') || url.includes('finnhub.io') || url.includes('finance.yahoo.com') || url.includes('api.allorigins.win')) {
+  // Network-first for price & chart APIs
+  if (
+    url.includes('api.coingecko.com') ||
+    url.includes('api.binance.com') ||
+    url.includes('api.gold-api.com') ||
+    url.includes('finnhub.io') ||
+    url.includes('finance.yahoo.com') ||
+    url.includes('api.allorigins.win')
+  ) {
     event.respondWith(
-      fetch(event.request)
+      fetch(req)
         .then(response => {
-          const clone = response.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(event.request, clone));
+          if (response && response.ok) {
+            const clone = response.clone();
+            caches.open(CACHE_NAME).then(cache => cache.put(req, clone));
+          }
           return response;
         })
-        .catch(() => caches.match(event.request))
+        .catch(() => caches.match(req))
     );
     return;
   }
 
-  // Network-first for HTML / navigation so app updates apply immediately
-  if (event.request.mode === 'navigate' || url.endsWith('.html') || url.endsWith('/')) {
+  // Network-first for index.html, navigation, and main scripts
+  const isHtmlOrScript =
+    req.mode === 'navigate' ||
+    url.endsWith('.html') ||
+    url.endsWith('/') ||
+    url.endsWith('.js') ||
+    url.includes('cdn.jsdelivr.net');
+
+  if (isHtmlOrScript) {
     event.respondWith(
-      fetch(event.request)
+      fetch(req)
         .then(response => {
-          if (response.ok) {
+          if (response && response.ok) {
             const clone = response.clone();
-            caches.open(CACHE_NAME).then(cache => cache.put(event.request, clone));
+            caches.open(CACHE_NAME).then(cache => cache.put(req, clone));
           }
           return response;
         })
-        .catch(() => caches.match(event.request).then(c => c || caches.match('./index.html')))
+        .catch(() => caches.match(req).then(cached => cached || (req.mode === 'navigate' ? caches.match('./index.html') : undefined)))
     );
     return;
   }
 
   // Cache-first for static assets (icons, manifest)
   event.respondWith(
-    caches.match(event.request).then(cached => {
+    caches.match(req).then(cached => {
       if (cached) return cached;
-      return fetch(event.request).then(response => {
-        if (response.ok) {
+      return fetch(req).then(response => {
+        if (response && response.ok) {
           const clone = response.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(event.request, clone));
+          caches.open(CACHE_NAME).then(cache => cache.put(req, clone));
         }
         return response;
       }).catch(() => {
-        // Fallback for navigation requests
-        if (event.request.mode === 'navigate') {
+        if (req.mode === 'navigate') {
           return caches.match('./index.html');
         }
       });
