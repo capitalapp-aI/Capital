@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#060a12"/>
+  <rect x="16" y="16" width="480" height="480" rx="84" fill="none" stroke="#10b981" stroke-width="4" opacity="0.6"/>
+  <text x="256" y="220" text-anchor="middle" font-family="'SF Pro Display','Segoe UI',Arial,sans-serif" font-size="82" font-weight="700" fill="#10b981" letter-spacing="14">CAPITAL</text>
+  <line x1="100" y1="252" x2="412" y2="252" stroke="#10b981" stroke-width="2.5" opacity="0.4"/>
+  <text x="256" y="332" text-anchor="middle" font-family="'SF Pro Display','Segoe UI',Arial,sans-serif" font-size="36" fill="#94a3b8" letter-spacing="8">TERMINAL</text>
+  <polyline points="120,400 170,370 220,385 270,340 320,360 370,320 400,310" fill="none" stroke="#10b981" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

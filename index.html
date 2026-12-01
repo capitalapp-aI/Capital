@@ -1,0 +1,2942 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover">
+<meta name="theme-color" content="#09090b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="Інвестиційний термінал для обліку криптовалют, акцій, дорогоцінних металів та інших активів">
+<title>CAPITAL — Інвестиційний термінал</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.svg">
+<style>
+/* ===== RESET & BASE ===== */
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg-deep:#09090b;--bg-panel:#0f1117;--bg-card:#141720;
+  --border:rgba(255,255,255,.08);--border-hover:rgba(255,255,255,.18);
+  --accent:#6366f1;--accent-dim:rgba(99,102,241,.14);
+  --green:#10b981;--green-dim:rgba(16,185,129,.12);
+  --red:#f43f5e;--red-dim:rgba(244,63,94,.12);
+  --blue:#38bdf8;--blue-dim:rgba(56,189,248,.12);
+  --yellow:#f59e0b;--yellow-dim:rgba(245,158,11,.12);
+  --cyan:#818cf8;--cyan-dim:rgba(129,140,248,.12);
+  --text:#f4f4f5;--text-sec:#a1a1aa;--text-muted:#71717a;
+  --sidebar-w:240px;--bottom-h:64px;
+  --radius:12px;--radius-sm:8px;
+  --glow-accent:0 4px 16px rgba(99,102,241,.22);
+  --glow-cyan:0 4px 14px rgba(56,189,248,.18);
+  --glow-green:0 4px 14px rgba(16,185,129,.18);
+  --glow-yellow:0 4px 14px rgba(245,158,11,.18);
+}
+html{background:var(--bg-deep);color:var(--text);font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
+body{
+  display:flex;min-height:100dvh;overflow:hidden;
+  background:
+    radial-gradient(ellipse 75% 45% at 50% -10%, rgba(99,102,241,.13), transparent 65%),
+    radial-gradient(circle at 90% 90%, rgba(16,185,129,.06), transparent 45%),
+    var(--bg-deep);
+}
+.tabular{font-variant-numeric:tabular-nums;font-feature-settings:'tnum'}
+a{color:var(--cyan);text-decoration:none;transition:color .15s}
+a:hover{color:var(--text)}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,.14);border-radius:999px}
+::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.26)}
+
+/* ===== SIDEBAR (DESKTOP) ===== */
+.sidebar{
+  width:var(--sidebar-w);min-width:var(--sidebar-w);height:100dvh;
+  background:rgba(15,17,23,.85);backdrop-filter:blur(16px);
+  border-right:1px solid var(--border);
+  display:flex;flex-direction:column;padding:0;overflow-y:auto;
+  position:fixed;left:0;top:0;z-index:100;
+}
+.sidebar-logo{padding:24px 20px 20px;border-bottom:1px solid var(--border);text-align:center;position:relative}
+.sidebar-logo h1{font-size:21px;font-weight:800;letter-spacing:4px;background:linear-gradient(135deg,#fff 20%,#a5b4fc 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:3px;text-transform:uppercase}
+.sidebar-logo small{font-size:10px;color:var(--text-muted);letter-spacing:2.5px;text-transform:uppercase;font-weight:600}
+.sidebar-nav{flex:1;padding:14px 12px;display:flex;flex-direction:column;gap:4px}
+.nav-item{
+  display:flex;align-items:center;gap:12px;padding:10px 14px;
+  border-radius:var(--radius-sm);cursor:pointer;transition:all .15s;
+  color:var(--text-sec);font-size:13px;font-weight:500;border:1px solid transparent;background:none;width:100%;text-align:left;
+}
+.nav-item:hover{background:rgba(255,255,255,.05);color:var(--text)}
+.nav-item.active{
+  background:var(--accent-dim);
+  color:#fff;border-color:rgba(99,102,241,.3);
+}
+.nav-item.active svg{color:var(--cyan)}
+.nav-item svg{width:19px;height:19px;flex-shrink:0}
+.sidebar-footer{padding:14px 20px;border-top:1px solid var(--border);font-size:11px;color:var(--text-muted);text-align:center;letter-spacing:1px}
+
+/* ===== BOTTOM NAV (MOBILE) ===== */
+.bottom-nav{
+  display:none;position:fixed;bottom:0;left:0;right:0;
+  height:var(--bottom-h);background:rgba(15,17,23,.92);backdrop-filter:blur(16px);
+  border-top:1px solid var(--border);
+  justify-content:space-around;align-items:center;
+  z-index:100;padding-bottom:env(safe-area-inset-bottom);
+}
+.bottom-nav .nav-item{
+  flex-direction:column;gap:4px;padding:6px 4px;font-size:10px;
+  min-width:0;flex:1;justify-content:center;align-items:center;border-radius:var(--radius-sm);
+}
+.bottom-nav .nav-item svg{width:21px;height:21px}
+.bottom-nav .nav-item span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:64px}
+
+/* ===== MAIN CONTENT ===== */
+.main{
+  flex:1;margin-left:var(--sidebar-w);height:100dvh;overflow-y:auto;
+  padding:26px 30px 40px;scroll-behavior:smooth;
+}
+.section{display:none}
+.section.active{display:block;animation:fadeIn .2s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px;flex-wrap:wrap;gap:12px}
+.section-title{
+  font-size:20px;font-weight:700;letter-spacing:-.3px;
+  color:var(--text);display:flex;align-items:center;gap:10px;
+}
+
+/* ===== KPI CARDS ===== */
+.kpi-row{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:24px}
+.kpi-card{
+  background:linear-gradient(180deg,rgba(24,27,38,.9) 0%,rgba(20,23,32,.95) 100%);
+  border:1px solid var(--border);border-radius:var(--radius);
+  padding:20px 22px;position:relative;overflow:hidden;
+  transition:border-color .2s,transform .2s,box-shadow .2s;
+  box-shadow:0 4px 20px rgba(0,0,0,.22);
+}
+.kpi-card:hover{border-color:var(--border-hover);transform:translateY(-2px);box-shadow:0 8px 26px rgba(0,0,0,.32)}
+.kpi-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;opacity:.85}
+.kpi-card.total::before{background:linear-gradient(90deg,var(--accent),var(--blue))}
+.kpi-card.cost::before{background:linear-gradient(90deg,var(--blue),var(--cyan))}
+.kpi-card.pnl::before{background:linear-gradient(90deg,var(--green),var(--blue))}
+.kpi-label{font-size:12px;color:var(--text-sec);margin-bottom:8px;font-weight:500}
+.kpi-value{font-size:28px;font-weight:700;letter-spacing:-.5px}
+.kpi-sub{font-size:13px;margin-top:4px;font-weight:600}
+
+/* ===== CATEGORY SUMMARY CARDS ===== */
+.cat-row{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-bottom:24px}
+.cat-card{
+  background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);
+  padding:18px 20px;transition:border-color .2s;
+  box-shadow:0 4px 18px rgba(0,0,0,.18);
+}
+.cat-card:hover{border-color:var(--border-hover)}
+.cat-card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.cat-card-title{font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px}
+.cat-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+.cat-stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.cat-stat-label{font-size:11px;color:var(--text-muted);margin-bottom:2px}
+.cat-stat-value{font-size:16px;font-weight:600}
+
+/* ===== CHART AREA ===== */
+.chart-row{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px}
+.chart-container{
+  background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);
+  padding:20px;display:flex;flex-direction:column;align-items:center;
+  transition:border-color .2s;box-shadow:0 4px 18px rgba(0,0,0,.18);
+}
+.chart-container:hover{border-color:var(--border-hover)}
+.chart-container h3{font-size:13px;font-weight:600;margin-bottom:16px;color:var(--text-sec);align-self:flex-start}
+#pie-chart{max-width:220px;max-height:220px;width:100%;aspect-ratio:1}
+.chart-legend{display:flex;flex-direction:column;gap:8px;margin-top:14px;width:100%}
+.legend-item{display:flex;align-items:center;gap:8px;font-size:13px}
+.legend-color{width:10px;height:10px;border-radius:3px;flex-shrink:0}
+.legend-label{flex:1;color:var(--text-sec)}
+.legend-value{font-weight:600}
+
+/* ===== POSITIONS LIST ===== */
+.positions-container{
+  background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);
+  padding:20px;box-shadow:0 4px 18px rgba(0,0,0,.18);
+}
+.positions-container h3{font-size:13px;font-weight:600;margin-bottom:16px;color:var(--text-sec)}
+.positions-header{display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr;gap:8px;padding:8px 12px;font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.6px;border-bottom:1px solid var(--border);font-weight:600}
+.position-row{display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr;gap:8px;padding:12px;font-size:13px;border-bottom:1px solid rgba(255,255,255,.04);cursor:pointer;transition:background .15s;border-radius:6px}
+.position-row:hover{background:rgba(255,255,255,.04)}
+.position-row:last-child{border-bottom:none}
+.position-name{font-weight:600;display:flex;align-items:center;gap:8px;min-width:0}
+.position-name span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.position-cat{display:inline-block;padding:2px 7px;border-radius:999px;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+.cat-crypto{background:var(--green-dim);color:var(--green)}
+.cat-stocks{background:var(--blue-dim);color:var(--blue)}
+.cat-metals{background:var(--yellow-dim);color:var(--yellow)}
+.cat-other{background:rgba(161,161,170,.14);color:var(--text-sec)}
+
+/* ===== ASSET CARDS (ENHANCED) ===== */
+.assets-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(335px,1fr));gap:16px}
+.asset-card{
+  background:linear-gradient(180deg,rgba(24,27,38,.92) 0%,rgba(20,23,32,.96) 100%);
+  border:1px solid var(--border);border-radius:var(--radius);
+  padding:18px 20px;transition:all .2s;
+  position:relative;overflow:hidden;
+  box-shadow:0 4px 20px rgba(0,0,0,.2);
+}
+.asset-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--card-accent,var(--accent));opacity:.85}
+.asset-card:hover{border-color:var(--border-hover);transform:translateY(-2px);box-shadow:0 10px 28px rgba(0,0,0,.3)}
+.asset-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:14px;gap:10px}
+.asset-title-wrap{display:flex;align-items:center;gap:11px;min-width:0;flex:1}
+.asset-avatar{
+  width:38px;height:38px;border-radius:10px;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  font-weight:700;font-size:13px;color:#fff;letter-spacing:.5px;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.15);
+}
+.asset-name{font-size:15px;font-weight:700;word-break:break-word;line-height:1.25}
+.asset-cat-sub{font-size:11px;color:var(--text-muted);margin-top:2px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.asset-pnl-pill{
+  padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;
+  white-space:nowrap;flex-shrink:0;
+}
+.asset-pnl-pill.pnl-positive{background:var(--green-dim);color:var(--green)}
+.asset-pnl-pill.pnl-negative{background:var(--red-dim);color:var(--red)}
+.asset-metrics{
+  display:grid;grid-template-columns:1fr 1fr;gap:10px;
+  background:rgba(9,9,11,.55);border:1px solid var(--border);
+  border-radius:var(--radius-sm);padding:12px;margin-bottom:12px;
+}
+.metric-box{display:flex;flex-direction:column;gap:2px;min-width:0}
+.metric-label{font-size:11px;color:var(--text-muted)}
+.metric-value{font-size:14px;font-weight:600;word-break:break-word}
+.metric-box.span-2{grid-column:1 / -1;flex-direction:row;justify-content:space-between;align-items:center;padding-top:8px;border-top:1px solid var(--border)}
+.asset-note-box{
+  font-size:12px;color:var(--text-sec);background:rgba(99,102,241,.07);
+  border-left:2px solid var(--accent);padding:6px 10px;border-radius:4px;
+  margin-bottom:12px;word-break:break-word;
+}
+.pnl-positive{color:var(--green)}
+.pnl-negative{color:var(--red)}
+.asset-actions{display:flex;gap:6px;flex-wrap:wrap;padding-top:12px;border-top:1px solid var(--border)}
+.asset-manual-price{font-size:10px;color:var(--yellow);display:inline-flex;align-items:center;gap:3px}
+
+/* ===== SETTINGS ===== */
+.settings-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:900px){.settings-grid{grid-template-columns:1fr}}
+
+/* ===== BUTTONS ===== */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  padding:9px 16px;border-radius:var(--radius-sm);border:1px solid transparent;
+  font-size:13px;font-weight:600;cursor:pointer;transition:all .15s;
+  font-family:inherit;white-space:nowrap;
+}
+.btn-primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn-primary:hover{background:#5254e8;box-shadow:var(--glow-accent)}
+.btn-secondary{background:rgba(255,255,255,.04);color:var(--text-sec);border-color:var(--border)}
+.btn-secondary:hover{background:rgba(255,255,255,.08);border-color:var(--border-hover);color:var(--text)}
+.btn-danger{background:transparent;color:var(--red);border-color:rgba(244,63,94,.28)}
+.btn-danger:hover{background:var(--red-dim);border-color:var(--red)}
+.btn-blue{background:var(--blue);color:#09090b;border-color:var(--blue);font-weight:700}
+.btn-blue:hover{background:#67d2ff;box-shadow:var(--glow-cyan)}
+.btn-sell{background:var(--yellow-dim);color:var(--yellow);border-color:rgba(245,158,11,.3)}
+.btn-sell:hover{background:var(--yellow);color:#09090b;border-color:var(--yellow)}
+.btn-sm{padding:6px 12px;font-size:12px}
+.btn-xs{padding:4px 9px;font-size:11px}
+.btn-icon{padding:8px;width:36px;height:36px}
+
+/* ===== MODALS ===== */
+.modal-overlay{
+  display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);
+  z-index:350;align-items:center;justify-content:center;padding:16px;
+  backdrop-filter:blur(8px);
+}
+.modal-overlay.active{display:flex}
+.modal{
+  background:var(--bg-panel);
+  border:1px solid var(--border-hover);border-radius:var(--radius);
+  width:100%;max-width:520px;max-height:90dvh;overflow-y:auto;
+  animation:modalIn .18s ease;
+  box-shadow:0 20px 50px rgba(0,0,0,.6);
+}
+@keyframes modalIn{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:scale(1)}}
+.modal-header{display:flex;align-items:center;justify-content:space-between;padding:18px 24px;border-bottom:1px solid var(--border)}
+.modal-title{font-size:16px;font-weight:700}
+.modal-close{background:none;border:none;color:var(--text-muted);cursor:pointer;padding:4px;font-size:24px;line-height:1}
+.modal-close:hover{color:var(--text)}
+.modal-body{padding:20px 24px}
+.modal-footer{padding:16px 24px;border-top:1px solid var(--border);display:flex;gap:10px;justify-content:flex-end}
+
+/* ===== FORMS ===== */
+.form-group{margin-bottom:16px}
+.form-label{display:block;font-size:12px;font-weight:600;color:var(--text-sec);margin-bottom:6px}
+.form-control{
+  width:100%;padding:11px 14px;background:var(--bg-deep);border:1px solid var(--border);
+  border-radius:var(--radius-sm);color:var(--text);font-size:15px;font-family:inherit;
+  transition:border-color .15s,box-shadow .15s;
+}
+.form-control:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(99,102,241,.18)}
+.form-control::placeholder{color:var(--text-muted)}
+select.form-control{cursor:pointer;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23a1a1aa' d='M6 8L1 3h10z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center}
+textarea.form-control{resize:vertical;min-height:60px}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form-hint{font-size:11px;color:var(--text-muted);margin-top:4px}
+
+/* ===== OPERATIONS & SALES STATS ===== */
+.ops-stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
+.ops-stat-card{
+  background:var(--bg-card);
+  border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;
+  position:relative;overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,.15);
+}
+.ops-stat-card::before{content:'';position:absolute;top:0;left:0;bottom:0;width:3px;background:var(--stat-color,var(--accent))}
+.ops-stat-label{font-size:11px;color:var(--text-muted);font-weight:600;margin-bottom:4px}
+.ops-stat-value{font-size:20px;font-weight:700}
+.ops-stat-sub{font-size:12px;color:var(--text-sec);margin-top:2px}
+.ops-toolbar{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+.ops-search{
+  flex:1;min-width:200px;padding:10px 14px 10px 38px;
+  background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-sm);
+  color:var(--text);font-size:14px;font-family:inherit;
+}
+.ops-search:focus{outline:none;border-color:var(--accent)}
+.ops-search-wrap{position:relative;flex:1;min-width:200px}
+.ops-search-wrap svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--text-muted);width:16px;height:16px}
+.ops-filter{
+  padding:10px 14px;background:var(--bg-card);border:1px solid var(--border);
+  border-radius:var(--radius-sm);color:var(--text);font-size:13px;font-family:inherit;font-weight:500;
+  cursor:pointer;appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23a1a1aa' d='M6 8L1 3h10z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:32px;
+}
+.ops-filter:focus{outline:none;border-color:var(--accent)}
+.operation-item{
+  background:var(--bg-card);
+  border:1px solid var(--border);border-left:3px solid var(--border);border-radius:var(--radius-sm);
+  padding:14px 18px;margin-bottom:8px;transition:border-color .15s;
+}
+.operation-item:hover{border-color:var(--border-hover)}
+.operation-item.op-card-sell{border-left-color:var(--yellow)}
+.operation-item.op-card-buy{border-left-color:var(--accent)}
+.operation-item.op-card-add{border-left-color:var(--blue)}
+.op-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;gap:8px;flex-wrap:wrap}
+.op-type{font-size:11px;font-weight:600;padding:3px 9px;border-radius:999px}
+.op-buy{background:var(--accent-dim);color:#a5b4fc}
+.op-add{background:var(--blue-dim);color:var(--blue)}
+.op-sell{background:var(--yellow-dim);color:var(--yellow)}
+.op-pnl-badge{font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px}
+.op-pnl-badge.pnl-positive{background:var(--green-dim);color:var(--green)}
+.op-pnl-badge.pnl-negative{background:var(--red-dim);color:var(--red)}
+.op-date{font-size:11px;color:var(--text-muted)}
+.op-name{font-size:15px;font-weight:800;margin-bottom:4px;letter-spacing:.4px}
+.op-details{font-size:13px;color:var(--text-sec)}
+.op-note{font-size:12px;color:var(--text-muted);font-style:italic;margin-top:4px}
+.op-storage{font-size:11px;color:var(--text-muted);margin-top:2px}
+.ops-empty{text-align:center;padding:48px 20px;color:var(--text-muted)}
+
+/* ===== ANALYTICS ===== */
+.analytics-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px}
+.analytics-card{
+  background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);
+  padding:20px;position:relative;
+}
+.analytics-card h3{font-size:12px;font-weight:800;color:var(--text-sec);margin-bottom:14px;text-transform:uppercase;letter-spacing:1.5px}
+.struct-item{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid rgba(27,36,56,.6)}
+.struct-item:last-child{border-bottom:none}
+.struct-bar{height:4px;border-radius:0;margin-top:6px;background:var(--border);overflow:hidden}
+.struct-bar-fill{height:100%;border-radius:0;transition:width .4s ease}
+.notes-textarea{
+  width:100%;min-height:120px;padding:14px;background:#03050a;border:1px solid var(--border);
+  border-radius:var(--radius-sm);color:var(--text);font-size:15px;font-family:inherit;resize:vertical;
+}
+.notes-textarea:focus{outline:none;border-color:var(--accent)}
+.export-btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+
+/* ===== TOAST ===== */
+.toast{
+  position:fixed;bottom:80px;left:50%;transform:translateX(-50%) translateY(20px);
+  background:#0a0f1c;border:1px solid var(--border);border-radius:var(--radius-sm);
+  padding:12px 24px;font-size:13px;font-weight:700;z-index:400;
+  opacity:0;pointer-events:none;transition:all .25s;text-transform:uppercase;letter-spacing:.6px;
+  box-shadow:0 8px 32px rgba(0,0,0,.7);max-width:90vw;text-align:center;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);pointer-events:auto}
+.toast.error{border-color:var(--red);color:var(--red);box-shadow:0 0 20px rgba(255,42,42,.25)}
+.toast.success{border-color:var(--green);color:var(--green);box-shadow:0 0 20px rgba(0,255,102,.2)}
+
+/* ===== LIVE INDICATOR & FLASH ===== */
+.live-badge{
+  display:inline-flex;align-items:center;gap:6px;padding:5px 12px;
+  border-radius:2px;font-size:11px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;
+  background:var(--bg-card);border:1px solid var(--border);color:var(--text-sec);
+}
+.live-dot{width:8px;height:8px;border-radius:0;transform:rotate(45deg);background:var(--text-muted)}
+.live-badge.online{border-color:rgba(0,255,102,.45);color:var(--green)}
+.live-badge.online .live-dot{background:var(--green);box-shadow:0 0 10px var(--green);animation:pulseDot 1.6s infinite}
+.live-badge.syncing{border-color:rgba(255,184,0,.5);color:var(--yellow)}
+.live-badge.syncing .live-dot{background:var(--yellow)}
+.live-badge.offline{border-color:rgba(255,42,42,.5);color:var(--red)}
+.live-badge.offline .live-dot{background:var(--red)}
+@keyframes pulseDot{0%,100%{opacity:1;transform:rotate(45deg) scale(1)}50%{opacity:.4;transform:rotate(45deg) scale(.8)}}
+@keyframes flashUp{0%{color:#00ff66;text-shadow:0 0 10px rgba(0,255,102,.8)}100%{}}
+@keyframes flashDown{0%{color:#ff2a2a;text-shadow:0 0 10px rgba(255,42,42,.8)}100%{}}
+.flash-up{animation:flashUp .7s ease}
+.flash-down{animation:flashDown .7s ease}
+
+/* ===== EMPTY STATE ===== */
+.empty-state{text-align:center;padding:48px 20px;color:var(--text-muted)}
+.empty-state svg{width:48px;height:48px;margin-bottom:12px;opacity:.5}
+.empty-state p{margin-bottom:16px}
+
+/* ===== RESPONSIVE ===== */
+@media(max-width:1024px){
+  .kpi-row{grid-template-columns:1fr 1fr 1fr}
+  .kpi-value{font-size:22px}
+  .ops-stats-grid{grid-template-columns:repeat(2,1fr)}
+  .chart-row{grid-template-columns:1fr}
+  .analytics-grid{grid-template-columns:1fr}
+  .positions-header,.position-row{grid-template-columns:2fr 1fr 1fr 1fr}
+  .positions-header>:nth-child(3),.position-row>:nth-child(3){display:none}
+}
+@media(max-width:768px){
+  .sidebar{display:none}
+  .bottom-nav{display:flex}
+  .main{margin-left:0;padding:16px 14px calc(var(--bottom-h) + 16px + env(safe-area-inset-bottom))}
+  .kpi-row{grid-template-columns:1fr}
+  .kpi-value{font-size:24px}
+  .ops-stats-grid{grid-template-columns:1fr 1fr}
+  .cat-row{grid-template-columns:1fr}
+  .chart-row{grid-template-columns:1fr}
+  .assets-grid{grid-template-columns:1fr}
+  .section-title{font-size:17px}
+  .positions-header,.position-row{grid-template-columns:1.5fr 1fr 1fr}
+  .positions-header>:nth-child(3),.position-row>:nth-child(3),
+  .positions-header>:nth-child(4),.position-row>:nth-child(4){display:none}
+  .form-row{grid-template-columns:1fr}
+  .ops-toolbar{flex-direction:column}
+  .analytics-grid{grid-template-columns:1fr}
+  .modal{max-width:100%;border-radius:var(--radius) var(--radius) 0 0;align-self:flex-end}
+  .section-header{flex-direction:column;align-items:flex-start}
+}
+@media(max-width:380px){
+  .main{padding:12px 10px calc(var(--bottom-h) + 12px + env(safe-area-inset-bottom))}
+  .ops-stats-grid{grid-template-columns:1fr}
+  .asset-actions .btn-sm{padding:5px 8px;font-size:10px}
+}
+</style>
+</head>
+<body>
+
+<!-- ===== SIDEBAR NAVIGATION (DESKTOP) ===== -->
+<nav class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <h1>CAPITAL</h1>
+    <small>ІНВЕСТ-ТЕРМІНАЛ</small>
+  </div>
+  <div class="sidebar-nav">
+    <button class="nav-item active" data-tab="dashboard">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      <span>Головна</span>
+    </button>
+    <button class="nav-item" data-tab="crypto">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v2m0 8v2"/><path d="M9 10h4.5a2 2 0 0 1 0 4H9V10zm0 4h5a2 2 0 0 1 0 4H9v-4z"/></svg>
+      <span>Крипто</span>
+    </button>
+    <button class="nav-item" data-tab="stocks">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+      <span>Акції / Метали</span>
+    </button>
+    <button class="nav-item" data-tab="operations">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="12" y2="16"/></svg>
+      <span>Операції</span>
+    </button>
+    <button class="nav-item" data-tab="analytics">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
+      <span>Аналітика</span>
+    </button>
+    <button class="nav-item" data-tab="settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <span>Налаштування</span>
+    </button>
+  </div>
+  <div class="sidebar-footer">v1.1 • PWA</div>
+</nav>
+
+<!-- ===== BOTTOM NAVIGATION (MOBILE) ===== -->
+<nav class="bottom-nav" id="bottom-nav">
+  <button class="nav-item active" data-tab="dashboard">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    <span>Головна</span>
+  </button>
+  <button class="nav-item" data-tab="crypto">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v2m0 8v2"/><path d="M9 10h4.5a2 2 0 0 1 0 4H9V10zm0 4h5a2 2 0 0 1 0 4H9v-4z"/></svg>
+    <span>Крипто</span>
+  </button>
+  <button class="nav-item" data-tab="stocks">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+    <span>Акції</span>
+  </button>
+  <button class="nav-item" data-tab="operations">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="12" y2="16"/></svg>
+    <span>Операції</span>
+  </button>
+  <button class="nav-item" data-tab="analytics">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
+    <span>Аналітика</span>
+  </button>
+  <button class="nav-item" data-tab="settings">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    <span>Налашт.</span>
+  </button>
+</nav>
+
+<!-- ===== MAIN CONTENT ===== -->
+<main class="main" id="main-content">
+
+  <!-- ========== DASHBOARD ========== -->
+  <section class="section active" id="section-dashboard">
+    <div class="section-header">
+      <div class="section-title">📊 Панель інвестора</div>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <span class="live-badge" id="live-status-badge"><span class="live-dot"></span><span id="live-status-text">LIVE</span></span>
+        <button class="btn btn-primary btn-sm" id="btn-refresh-prices">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+          Оновити ціни
+        </button>
+      </div>
+    </div>
+
+    <div class="kpi-row" id="kpi-row">
+      <div class="kpi-card total">
+        <div class="kpi-label">Загальна вартість</div>
+        <div class="kpi-value tabular" id="kpi-total-value">$0.00</div>
+      </div>
+      <div class="kpi-card cost">
+        <div class="kpi-label">Вкладена собівартість</div>
+        <div class="kpi-value tabular" id="kpi-total-cost">$0.00</div>
+      </div>
+      <div class="kpi-card pnl">
+        <div class="kpi-label">Прибуток / Збиток</div>
+        <div class="kpi-value tabular" id="kpi-total-pnl">$0.00</div>
+        <div class="kpi-sub tabular" id="kpi-total-pnl-pct"></div>
+      </div>
+    </div>
+
+    <div class="cat-row" id="cat-row">
+      <div class="cat-card">
+        <div class="cat-card-header">
+          <div class="cat-card-title"><span class="cat-dot" style="background:var(--accent)"></span>Криптовалюта</div>
+          <button class="btn btn-sm btn-primary" onclick="openAddModal('crypto')">+ Додати</button>
+        </div>
+        <div class="cat-stats" id="cat-crypto-stats">
+          <div><div class="cat-stat-label">Вартість</div><div class="cat-stat-value tabular" id="cat-crypto-value">$0.00</div></div>
+          <div><div class="cat-stat-label">P&L</div><div class="cat-stat-value tabular" id="cat-crypto-pnl">$0.00</div></div>
+          <div><div class="cat-stat-label">Собівартість</div><div class="cat-stat-value tabular" id="cat-crypto-cost">$0.00</div></div>
+          <div><div class="cat-stat-label">Позицій</div><div class="cat-stat-value" id="cat-crypto-count">0</div></div>
+        </div>
+      </div>
+      <div class="cat-card">
+        <div class="cat-card-header">
+          <div class="cat-card-title"><span class="cat-dot" style="background:var(--blue)"></span>Акції та метали</div>
+          <button class="btn btn-sm btn-blue" onclick="openAddModal('stocks')">+ Додати</button>
+        </div>
+        <div class="cat-stats" id="cat-stocks-stats">
+          <div><div class="cat-stat-label">Вартість</div><div class="cat-stat-value tabular" id="cat-stocks-value">$0.00</div></div>
+          <div><div class="cat-stat-label">P&L</div><div class="cat-stat-value tabular" id="cat-stocks-pnl">$0.00</div></div>
+          <div><div class="cat-stat-label">Собівартість</div><div class="cat-stat-value tabular" id="cat-stocks-cost">$0.00</div></div>
+          <div><div class="cat-stat-label">Позицій</div><div class="cat-stat-value" id="cat-stocks-count">0</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="chart-row">
+      <div class="chart-container">
+        <h3>Розподіл капіталу</h3>
+        <canvas id="pie-chart" width="220" height="220"></canvas>
+        <div class="chart-legend" id="chart-legend"></div>
+      </div>
+      <div class="positions-container">
+        <h3>Активні позиції</h3>
+        <div id="positions-header-wrap"></div>
+        <div id="positions-list"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== CRYPTO ========== -->
+  <section class="section" id="section-crypto">
+    <div class="section-header">
+      <div class="section-title">₿ Криптовалюта</div>
+      <div style="display:flex;gap:10px">
+        <button class="btn btn-primary btn-sm" onclick="openAddModal('crypto')">+ Додати актив</button>
+        <button class="btn btn-secondary btn-sm" onclick="fetchPrices()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+          Оновити ціни
+        </button>
+      </div>
+    </div>
+    <div class="assets-grid" id="crypto-assets-list"></div>
+  </section>
+
+  <!-- ========== STOCKS / METALS ========== -->
+  <section class="section" id="section-stocks">
+    <div class="section-header">
+      <div class="section-title">📈 Акції та дорогоцінні метали</div>
+      <div style="display:flex;gap:10px">
+        <button class="btn btn-blue btn-sm" onclick="openAddModal('stocks')">+ Додати актив</button>
+        <button class="btn btn-secondary btn-sm" onclick="fetchPrices(true)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+          Оновити ціни
+        </button>
+      </div>
+    </div>
+    <div class="assets-grid" id="stocks-assets-list"></div>
+  </section>
+
+  <!-- ========== OPERATIONS ========== -->
+  <section class="section" id="section-operations">
+    <div class="section-header">
+      <div class="section-title">📋 Журнал операцій</div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn btn-sell btn-sm" onclick="openSellModal()">− Записати продаж</button>
+        <button class="btn btn-primary btn-sm" onclick="openAddModal('crypto')">+ Записати купівлю</button>
+      </div>
+    </div>
+    <div class="ops-stats-grid" id="ops-stats-grid"></div>
+    <div class="ops-toolbar">
+      <div class="ops-search-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input class="ops-search" id="ops-search" type="text" placeholder="Пошук за назвою або нотаткою…">
+      </div>
+      <select class="ops-filter" id="ops-type-filter">
+        <option value="all">Усі типи</option>
+        <option value="buy">Купівля</option>
+        <option value="add">Докупівля</option>
+        <option value="sell">Продаж</option>
+      </select>
+      <select class="ops-filter" id="ops-filter">
+        <option value="all">Усі категорії</option>
+        <option value="crypto">Криптовалюта</option>
+        <option value="stocks">Акції</option>
+        <option value="metals">Метали</option>
+        <option value="other">Інше</option>
+      </select>
+    </div>
+    <div id="operations-list"></div>
+  </section>
+
+  <!-- ========== ANALYTICS ========== -->
+  <section class="section" id="section-analytics">
+    <div class="section-header">
+      <div class="section-title">📊 Аналітика портфеля</div>
+    </div>
+    <div class="analytics-grid">
+      <div class="analytics-card">
+        <h3>Структура портфеля</h3>
+        <div id="analytics-structure"></div>
+      </div>
+      <div class="analytics-card">
+        <h3>Топ-активи за вартістю</h3>
+        <div id="analytics-top-assets"></div>
+      </div>
+    </div>
+    <div class="analytics-card" style="margin-bottom:24px">
+      <h3>💰 Статистика продажів</h3>
+      <div id="analytics-sales-stats"></div>
+    </div>
+    <div class="analytics-card">
+      <h3>📝 Нотатки інвестора</h3>
+      <textarea class="notes-textarea" id="analytics-notes" placeholder="Ваші інвестиційні нотатки, стратегія, цілі…"></textarea>
+    </div>
+  </section>
+
+  <!-- ========== SETTINGS ========== -->
+  <section class="section" id="section-settings">
+    <div class="section-header">
+      <div class="section-title">⚙️ Налаштування</div>
+    </div>
+    <div class="settings-grid">
+      <div class="analytics-card">
+        <h3>🕒 Налаштування часу та оновлення</h3>
+        <div class="form-group">
+          <label class="form-label">Інтервал автооновлення цін</label>
+          <select class="form-control" id="settings-refresh-interval">
+            <option value="10">Кожні 10 секунд</option>
+            <option value="30">Кожні 30 секунд (рекомендовано)</option>
+            <option value="60">Кожну 1 хвилину</option>
+            <option value="300">Кожні 5 хвилин</option>
+            <option value="0">Тільки вручну (крім Live-стріму)</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Формат часу</label>
+            <select class="form-control" id="settings-time-format">
+              <option value="24">24-годинний (14:30)</option>
+              <option value="12">12-годинний (2:30 PM)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Часовий пояс</label>
+            <select class="form-control" id="settings-timezone">
+              <option value="local">Системний (авто)</option>
+              <option value="Europe/Kyiv">Київ (Europe/Kyiv)</option>
+              <option value="UTC">UTC</option>
+              <option value="America/New_York">Нью-Йорк (EST/EDT)</option>
+              <option value="Europe/London">Лондон (GMT/BST)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="analytics-card">
+        <h3>💾 Резервне копіювання та перенесення</h3>
+        <p style="font-size:13px;color:var(--text-sec);margin-bottom:8px">Використовуйте JSON-бекап для перенесення даних між пристроями.</p>
+        <div class="export-btns">
+          <button class="btn btn-primary btn-sm" onclick="exportJSON()">📥 Експорт JSON</button>
+          <button class="btn btn-secondary btn-sm" onclick="importJSON()">📤 Імпорт JSON</button>
+          <button class="btn btn-secondary btn-sm" onclick="exportCSV()">📊 Експорт CSV</button>
+          <button class="btn btn-secondary btn-sm" onclick="copyBackup()">📋 Копія в буфер</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="analytics-card" style="margin-top:16px">
+      <h3>⚡ API котирувань акцій</h3>
+      <p style="font-size:13px;color:var(--text-sec);margin-bottom:10px">Криптовалюти та дорогоцінні метали оновлюються автоматично в реальному часі. Для миттєвих котирувань акцій без обмежень можна додати безкоштовний ключ <a href="https://finnhub.io/" target="_blank" rel="noopener">Finnhub</a> (або залишити порожнім для стандартного джерела).</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <input class="form-control" id="settings-finnhub-key" type="text" placeholder="Finnhub API Key (необов'язково)" style="flex:1;min-width:220px">
+        <button class="btn btn-primary btn-sm" id="btn-save-finnhub">Зберегти ключ</button>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ===== ADD / EDIT ASSET MODAL ===== -->
+<div class="modal-overlay" id="modal-asset">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-asset-title">Додати актив</div>
+      <button class="modal-close" onclick="closeModal('modal-asset')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="form-asset-id">
+      <input type="hidden" id="form-asset-mode" value="add">
+      <div class="form-group">
+        <label class="form-label">Назва активу *</label>
+        <input class="form-control" id="form-name" type="text" placeholder="Bitcoin, Apple, Золото…" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Категорія *</label>
+        <select class="form-control" id="form-category">
+          <option value="crypto">Криптовалюта</option>
+          <option value="stocks">Акції</option>
+          <option value="metals">Дорогоцінні метали</option>
+          <option value="other">Інше</option>
+        </select>
+      </div>
+      <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
+        <div class="form-group">
+          <label class="form-label">Кількість *</label>
+          <input class="form-control tabular" id="form-quantity" type="number" step="any" min="0" placeholder="0.00">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Ціна купівлі ($) *</label>
+          <input class="form-control tabular" id="form-price" type="number" step="any" min="0" placeholder="0.00">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Загальна сума ($)</label>
+          <input class="form-control tabular" id="form-total" type="number" step="any" min="0" placeholder="0.00">
+          <div class="form-hint">Автоперерахунок</div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Нотатка</label>
+        <textarea class="form-control" id="form-note" placeholder="Коментар до покупки…" rows="2"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-asset')">Скасувати</button>
+      <button class="btn btn-primary" id="btn-save-asset">Зберегти</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== DELETE CONFIRMATION MODAL ===== -->
+<div class="modal-overlay" id="modal-delete">
+  <div class="modal" style="max-width:400px">
+    <div class="modal-header">
+      <div class="modal-title">Видалити актив?</div>
+      <button class="modal-close" onclick="closeModal('modal-delete')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <p style="color:var(--text-sec)">Ви дійсно бажаєте видалити <strong id="delete-asset-name"></strong>? Цю дію не можна скасувати.</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-delete')">Скасувати</button>
+      <button class="btn btn-danger" id="btn-confirm-delete">Видалити</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== SET PRICE MODAL ===== -->
+<div class="modal-overlay" id="modal-price">
+  <div class="modal" style="max-width:400px">
+    <div class="modal-header">
+      <div class="modal-title">Поточна ціна</div>
+      <button class="modal-close" onclick="closeModal('modal-price')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:13px;color:var(--text-sec);margin-bottom:12px" id="price-asset-info"></p>
+      <div class="form-group">
+        <label class="form-label">Нова поточна ціна ($)</label>
+        <input class="form-control tabular" id="form-manual-price" type="number" step="any" min="0" placeholder="0.00">
+      </div>
+      <button class="btn btn-secondary btn-sm" id="btn-reset-auto-price" style="width:100%">↺ Повернути автоматичну ціну</button>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-price')">Скасувати</button>
+      <button class="btn btn-primary" id="btn-save-price">Зберегти ціну</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== SELL ASSET MODAL ===== -->
+<div class="modal-overlay" id="modal-sell">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-sell-title">Записати продаж</div>
+      <button class="modal-close" onclick="closeModal('modal-sell')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group" id="sell-select-wrap">
+        <label class="form-label">Актив з портфеля *</label>
+        <select class="form-control" id="sell-asset-select"></select>
+      </div>
+      <div id="sell-custom-fields" style="display:none">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Назва активу *</label>
+            <input class="form-control" id="sell-custom-name" type="text" placeholder="Bitcoin, Apple…">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Категорія *</label>
+            <select class="form-control" id="sell-custom-category">
+              <option value="crypto">Криптовалюта</option>
+              <option value="stocks">Акції</option>
+              <option value="metals">Дорогоцінні метали</option>
+              <option value="other">Інше</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div id="sell-available-info" style="font-size:12px;color:var(--cyan);margin-bottom:14px;display:none"></div>
+      <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
+        <div class="form-group">
+          <label class="form-label" style="display:flex;justify-content:space-between;align-items:center">
+            <span>Кількість *</span>
+            <button type="button" class="btn btn-xs btn-sell" id="btn-sell-max" style="padding:1px 6px;font-size:9px;display:none">MAX</button>
+          </label>
+          <input class="form-control tabular" id="sell-quantity" type="number" step="any" min="0" placeholder="0.00">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Ціна продажу ($) *</label>
+          <input class="form-control tabular" id="sell-price" type="number" step="any" min="0" placeholder="0.00">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Сума продажу ($)</label>
+          <input class="form-control tabular" id="sell-total" type="number" step="any" min="0" placeholder="0.00">
+          <div class="form-hint">Автоперерахунок</div>
+        </div>
+      </div>
+      <div id="sell-pnl-preview" style="padding:10px 12px;background:rgba(2,3,6,.8);border:1px solid var(--border);border-radius:var(--radius-sm);font-size:13px;margin-bottom:14px;display:none"></div>
+      <div class="form-group">
+        <label class="form-label">Нотатка</label>
+        <textarea class="form-control" id="sell-note" placeholder="Коментар до продажу…" rows="2"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-sell')">Скасувати</button>
+      <button class="btn btn-sell" id="btn-confirm-sell">Записати продаж</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== EDIT OPERATION MODAL ===== -->
+<div class="modal-overlay" id="modal-operation">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Редагувати операцію</div>
+      <button class="modal-close" onclick="closeModal('modal-operation')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="edit-op-id">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Тип операції *</label>
+          <select class="form-control" id="edit-op-type">
+            <option value="buy">Купівля</option>
+            <option value="add">Докупівля</option>
+            <option value="sell">Продаж</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Категорія *</label>
+          <select class="form-control" id="edit-op-category">
+            <option value="crypto">Криптовалюта</option>
+            <option value="stocks">Акції</option>
+            <option value="metals">Дорогоцінні метали</option>
+            <option value="other">Інше</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Назва активу *</label>
+        <input class="form-control" id="edit-op-name" type="text" required>
+      </div>
+      <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
+        <div class="form-group">
+          <label class="form-label">Кількість *</label>
+          <input class="form-control tabular" id="edit-op-qty" type="number" step="any" min="0">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Ціна ($) *</label>
+          <input class="form-control tabular" id="edit-op-price" type="number" step="any" min="0">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Сума ($)</label>
+          <input class="form-control tabular" id="edit-op-total" type="number" step="any" min="0">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Дата і час</label>
+        <input class="form-control" id="edit-op-date" type="datetime-local">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Нотатка</label>
+        <textarea class="form-control" id="edit-op-note" rows="2"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-operation')">Скасувати</button>
+      <button class="btn btn-primary" id="btn-save-operation">Зберегти зміни</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== TOAST ===== -->
+<div class="toast" id="toast"></div>
+
+
+<script>
+// ═══════════════════════════════════════════════════════════
+//  CAPITAL — Інвестиційний термінал • Application Logic
+// ═══════════════════════════════════════════════════════════
+
+(function() {
+'use strict';
+
+// ============= CONFIGURATION =============
+const DB_NAME = 'CapitalTerminalDB';
+const DB_VERSION = 1;
+const STORE_NAME = 'state';
+const LS_KEY = 'capital_state';
+const COINGECKO_API = 'https://api.coingecko.com/api/v3/simple/price';
+const CATEGORY_COLORS = {
+  crypto: '#10b981',
+  stocks: '#3b82f6',
+  metals: '#eab308',
+  other: '#94a3b8'
+};
+const ASSET_COLORS = [
+  '#10b981', '#3b82f6', '#f59e0b', '#8b5cf6',
+  '#f43f5e', '#06b6d4', '#f97316', '#84cc16',
+  '#ec4899', '#6366f1', '#14b8a6', '#eab308',
+  '#a855f7', '#0ea5e9', '#ef4444', '#22c55e'
+];
+function getAssetColor(index) {
+  return ASSET_COLORS[index % ASSET_COLORS.length];
+}
+const CATEGORY_LABELS = {
+  crypto: 'Криптовалюта',
+  stocks: 'Акції',
+  metals: 'Метали',
+  other: 'Інше'
+};
+
+// CoinGecko ID mapping for common crypto
+const COINGECKO_MAP = {
+  bitcoin:'bitcoin', btc:'bitcoin',
+  ethereum:'ethereum', eth:'ethereum',
+  solana:'solana', sol:'solana',
+  cardano:'cardano', ada:'cardano',
+  ripple:'ripple', xrp:'ripple',
+  polkadot:'polkadot', dot:'polkadot',
+  dogecoin:'dogecoin', doge:'dogecoin',
+  'avalanche':'avalanche-2', avax:'avalanche-2',
+  chainlink:'chainlink', link:'chainlink',
+  polygon:'matic-network', matic:'matic-network', pol:'matic-network',
+  litecoin:'litecoin', ltc:'litecoin',
+  uniswap:'uniswap', uni:'uniswap',
+  toncoin:'the-open-network', ton:'the-open-network',
+  sui:'sui', near:'near',
+  tron:'tron', trx:'tron',
+  stellar:'stellar', xlm:'stellar',
+  cosmos:'cosmos', atom:'cosmos',
+  'shiba inu':'shiba-inu', shib:'shiba-inu',
+  pepe:'pepe',
+  'binance coin':'binancecoin', bnb:'binancecoin',
+  aptos:'aptos', apt:'aptos',
+  arbitrum:'arbitrum', arb:'arbitrum',
+  optimism:'optimism', op:'optimism',
+  'internet computer':'internet-computer', icp:'internet-computer',
+  filecoin:'filecoin', fil:'filecoin',
+  hedera:'hedera-hashgraph', hbar:'hedera-hashgraph',
+  render:'render-token', rndr:'render-token',
+  injective:'injective-protocol', inj:'injective-protocol',
+  sei:'sei-network',
+  celestia:'celestia', tia:'celestia',
+  kaspa:'kaspa', kas:'kaspa',
+  'fetch.ai':'fetch-ai', fet:'fetch-ai',
+  aave:'aave',
+  maker:'maker', mkr:'maker',
+  monero:'monero', xmr:'monero',
+  okb:'okb',
+  cronos:'crypto-com-chain', cro:'crypto-com-chain',
+  algorand:'algorand', algo:'algorand',
+  fantom:'fantom', ftm:'fantom',
+  'the graph':'the-graph', grt:'the-graph',
+  stacks:'blockstack', stx:'blockstack',
+  mantle:'mantle', mnt:'mantle',
+  worldcoin:'worldcoin-wld', wld:'worldcoin-wld',
+  bonk:'bonk',
+  floki:'floki',
+  jupiter:'jupiter-exchange-solana', jup:'jupiter-exchange-solana',
+  ondo:'ondo-finance',
+  usdt:'tether', tether:'tether',
+  usdc:'usd-coin',
+  dai:'dai',
+  wbtc:'wrapped-bitcoin',
+  weth:'weth',
+};
+
+// ============= STATE =============
+let state = {
+  assets: [],
+  operations: [],
+  notes: '',
+  settings: { lastPriceUpdate: null, refreshIntervalSec: 30, timeFormat: '24', timezone: 'local', finnhubKey: '' }
+};
+let _deleteTargetId = null;
+let _priceTargetId = null;
+let _lastCalcField = null; // tracks which field user typed in last
+
+// ============= UTILITIES =============
+function uid() {
+  if (crypto.randomUUID) return crypto.randomUUID();
+  return 'xxxx-xxxx-xxxx'.replace(/x/g, () => ((Math.random()*16)|0).toString(16));
+}
+
+function fmt(n, dec) {
+  if (n === undefined || n === null || isNaN(n)) return '0.00';
+  n = Number(n);
+  if (dec === undefined) {
+    if (Math.abs(n) >= 1) dec = 2;
+    else if (Math.abs(n) >= 0.0001) dec = 6;
+    else dec = 8;
+  }
+  return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: dec });
+}
+
+function fmtCompact(n) {
+  if (n === undefined || n === null || isNaN(n)) return '0.00';
+  n = Number(n);
+  if (Math.abs(n) >= 1e6) return (n / 1e6).toFixed(2) + 'M';
+  if (Math.abs(n) >= 1e3) return (n / 1e3).toFixed(2) + 'K';
+  return fmt(n, 2);
+}
+
+function fmtDate(ts) {
+  const d = new Date(ts);
+  const tz = state.settings?.timezone && state.settings.timezone !== 'local' ? state.settings.timezone : undefined;
+  const hour12 = state.settings?.timeFormat === '12';
+  try {
+    return d.toLocaleString('uk-UA', {
+      timeZone: tz,
+      day: '2-digit', month: '2-digit', year: 'numeric',
+      hour: '2-digit', minute: '2-digit',
+      hour12
+    });
+  } catch(e) {
+    const pad = v => String(v).padStart(2, '0');
+    return `${pad(d.getDate())}.${pad(d.getMonth()+1)}.${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+}
+
+function fmtClock(ts) {
+  const d = new Date(ts || Date.now());
+  const tz = state.settings?.timezone && state.settings.timezone !== 'local' ? state.settings.timezone : undefined;
+  const hour12 = state.settings?.timeFormat === '12';
+  try {
+    return d.toLocaleTimeString('uk-UA', { timeZone: tz, hour: '2-digit', minute: '2-digit', second: '2-digit', hour12 });
+  } catch(e) {
+    const pad = v => String(v).padStart(2, '0');
+    return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  }
+}
+
+function escHtml(s) {
+  const d = document.createElement('div');
+  d.textContent = s || '';
+  return d.innerHTML;
+}
+
+// ============= INDEXEDDB =============
+let _db = null;
+
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = e => {
+      const db = e.target.result;
+      if (!db.objectStoreNames.contains(STORE_NAME)) {
+        db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+      }
+    };
+    req.onsuccess = e => { _db = e.target.result; resolve(_db); };
+    req.onerror = e => reject(e);
+  });
+}
+
+function saveToIDB(data) {
+  if (!_db) return;
+  try {
+    const tx = _db.transaction(STORE_NAME, 'readwrite');
+    const store = tx.objectStore(STORE_NAME);
+    store.put({ id: 'main', ...data });
+  } catch(e) { console.warn('IDB save error:', e); }
+}
+
+function loadFromIDB() {
+  return new Promise((resolve) => {
+    if (!_db) { resolve(null); return; }
+    try {
+      const tx = _db.transaction(STORE_NAME, 'readonly');
+      const store = tx.objectStore(STORE_NAME);
+      const req = store.get('main');
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => resolve(null);
+    } catch(e) { resolve(null); }
+  });
+}
+
+// ============= PERSISTENCE =============
+function saveState() {
+  const data = { assets: state.assets, operations: state.operations, notes: state.notes, settings: state.settings };
+  try { localStorage.setItem(LS_KEY, JSON.stringify(data)); } catch(e) {}
+  saveToIDB(data);
+}
+
+async function loadState() {
+  // Try IndexedDB first, fallback to localStorage
+  let data = null;
+  try {
+    data = await loadFromIDB();
+    if (data) {
+      delete data.id;
+    }
+  } catch(e) {}
+
+  if (!data) {
+    try {
+      const raw = localStorage.getItem(LS_KEY);
+      if (raw) data = JSON.parse(raw);
+    } catch(e) {}
+  }
+
+  if (data && Array.isArray(data.assets)) {
+    state.assets = data.assets || [];
+    state.operations = data.operations || [];
+    state.notes = data.notes || '';
+    state.settings = data.settings || { lastPriceUpdate: null };
+  }
+
+  // One-time cleanup of unverified/fake BTC purchase operation
+  if (!state.settings.cleanedFakeBtcV1) {
+    const isFakeBtc = o => /^(btc|bitcoin)$/i.test((o.assetName || '').trim()) && (o.type === 'buy' || o.type === 'add');
+    const before = state.operations.length;
+    state.operations = state.operations.filter(o => !isFakeBtc(o));
+    state.settings.cleanedFakeBtcV1 = true;
+    if (state.operations.length !== before) {
+      saveState();
+    }
+  }
+}
+
+// ============= PORTFOLIO CALCULATIONS =============
+function calcPortfolio() {
+  let totalValue = 0, totalCost = 0;
+  const byCategory = {};
+
+  state.assets.forEach(a => {
+    const val = a.quantity * a.currentPrice;
+    const cost = a.totalCost;
+    totalValue += val;
+    totalCost += cost;
+
+    const cat = a.category;
+    if (!byCategory[cat]) byCategory[cat] = { value: 0, cost: 0, count: 0 };
+    byCategory[cat].value += val;
+    byCategory[cat].cost += cost;
+    byCategory[cat].count++;
+  });
+
+  return { totalValue, totalCost, pnl: totalValue - totalCost, byCategory };
+}
+
+// ============= ASSET MANAGEMENT =============
+function addAsset(data) {
+  const name = data.name.trim();
+  const existing = state.assets.find(a =>
+    a.name.toLowerCase() === name.toLowerCase() && a.category === data.category
+  );
+
+  if (existing) {
+    // Merge — additional purchase
+    const addedQty = Number(data.quantity);
+    const addedTotal = Number(data.total);
+    existing.quantity += addedQty;
+    existing.totalCost += addedTotal;
+    existing.avgPrice = existing.totalCost / existing.quantity;
+    existing.purchases = (existing.purchases || 1) + 1;
+    if (data.storage) existing.storage = data.storage;
+    if (data.note) existing.note = data.note;
+    existing.updatedAt = Date.now();
+
+    state.operations.push({
+      id: uid(),
+      assetId: existing.id,
+      assetName: existing.name,
+      category: existing.category,
+      type: 'add',
+      quantity: addedQty,
+      price: Number(data.price),
+      total: addedTotal,
+      storage: data.storage || '',
+      note: data.note || '',
+      date: Date.now()
+    });
+  } else {
+    // New asset
+    const id = uid();
+    const qty = Number(data.quantity);
+    const price = Number(data.price);
+    const total = Number(data.total) || qty * price;
+
+    state.assets.push({
+      id,
+      name,
+      ticker: (data.ticker || '').trim().toUpperCase(),
+      category: data.category,
+      quantity: qty,
+      avgPrice: total / qty,
+      totalCost: total,
+      currentPrice: price,
+      manualPrice: null,
+      storage: (data.storage || '').trim(),
+      note: (data.note || '').trim(),
+      purchases: 1,
+      createdAt: Date.now(),
+      updatedAt: Date.now()
+    });
+
+    state.operations.push({
+      id: uid(),
+      assetId: id,
+      assetName: name,
+      category: data.category,
+      type: 'buy',
+      quantity: qty,
+      price,
+      total,
+      storage: (data.storage || '').trim(),
+      note: (data.note || '').trim(),
+      date: Date.now()
+    });
+  }
+
+  saveState();
+  renderAll();
+  connectLiveStreams();
+  fetchPrices(false);
+}
+
+function sellAsset(data) {
+  const sellQty = Number(data.quantity);
+  const sellPrice = Number(data.price);
+  const sellTotal = Number(data.total) || (sellQty * sellPrice);
+  const note = (data.note || '').trim();
+
+  if (data.assetId) {
+    const a = state.assets.find(x => x.id === data.assetId);
+    if (!a) return false;
+    if (sellQty > a.quantity + 1e-9) {
+      showToast(`Недостатньо активу (доступно ${fmt(a.quantity)})`, 'error');
+      return false;
+    }
+    const clampedQty = Math.min(sellQty, a.quantity);
+    const costBasis = a.avgPrice * clampedQty;
+    const realizedPnl = sellTotal - costBasis;
+
+    a.quantity -= clampedQty;
+    a.totalCost = Math.max(0, a.totalCost - costBasis);
+    a.updatedAt = Date.now();
+
+    state.operations.push({
+      id: uid(),
+      assetId: a.id,
+      assetName: a.name,
+      category: a.category,
+      type: 'sell',
+      quantity: clampedQty,
+      price: sellPrice,
+      total: sellTotal,
+      costBasis,
+      realizedPnl,
+      storage: a.storage || '',
+      note,
+      date: Date.now()
+    });
+
+    if (a.quantity <= 1e-10) {
+      state.assets = state.assets.filter(x => x.id !== a.id);
+    }
+  } else {
+    state.operations.push({
+      id: uid(),
+      assetId: '',
+      assetName: (data.name || '').trim(),
+      category: data.category || 'other',
+      type: 'sell',
+      quantity: sellQty,
+      price: sellPrice,
+      total: sellTotal,
+      costBasis: null,
+      realizedPnl: null,
+      storage: '',
+      note,
+      date: Date.now()
+    });
+  }
+
+  saveState();
+  renderAll();
+  connectLiveStreams();
+  return true;
+}
+
+function editAsset(id, data) {
+  const a = state.assets.find(x => x.id === id);
+  if (!a) return;
+  a.name = data.name.trim();
+  a.ticker = (data.ticker || '').trim().toUpperCase();
+  a.category = data.category;
+  a.quantity = Number(data.quantity);
+  a.avgPrice = Number(data.price);
+  a.totalCost = Number(data.total) || a.quantity * a.avgPrice;
+  a.storage = (data.storage || '').trim();
+  a.note = (data.note || '').trim();
+  a.updatedAt = Date.now();
+  saveState();
+  renderAll();
+  connectLiveStreams();
+}
+
+function deleteAsset(id) {
+  state.assets = state.assets.filter(a => a.id !== id);
+  saveState();
+  renderAll();
+  connectLiveStreams();
+}
+
+function setManualPrice(id, price) {
+  const a = state.assets.find(x => x.id === id);
+  if (!a) return;
+  a.manualPrice = price;
+  a.currentPrice = price;
+  a.updatedAt = Date.now();
+  saveState();
+  renderAll();
+  connectLiveStreams();
+}
+
+function resetAutoPrice(id) {
+  const a = state.assets.find(x => x.id === id);
+  if (!a) return;
+  a.manualPrice = null;
+  a.updatedAt = Date.now();
+  saveState();
+  renderAll();
+  connectLiveStreams();
+  fetchPrices(true);
+}
+
+// ============= PRICE FETCHING & LIVE STREAMS =============
+const BINANCE_REST = 'https://api.binance.com/api/v3/ticker/price';
+const BINANCE_WS = 'wss://stream.binance.com:9443/stream';
+const GOLD_API = 'https://api.gold-api.com/price/';
+
+const NAME_TO_TICKER = {
+  bitcoin:'BTC', ethereum:'ETH', solana:'SOL', cardano:'ADA', ripple:'XRP',
+  polkadot:'DOT', dogecoin:'DOGE', avalanche:'AVAX', chainlink:'LINK',
+  polygon:'POL', litecoin:'LTC', uniswap:'UNI', toncoin:'TON',
+  'shiba inu':'SHIB', 'binance coin':'BNB', aptos:'APT', arbitrum:'ARB',
+  optimism:'OP', 'internet computer':'ICP', filecoin:'FIL', hedera:'HBAR',
+  render:'RENDER', injective:'INJ', celestia:'TIA', kaspa:'KAS',
+  'fetch.ai':'FET', maker:'MKR', monero:'XMR', cronos:'CRO',
+  algorand:'ALGO', fantom:'FTM', 'the graph':'GRT', stacks:'STX',
+  mantle:'MNT', worldcoin:'WLD', jupiter:'JUP', ondo:'ONDO', tether:'USDT',
+  золото:'XAU', gold:'XAU', срібло:'XAG', silver:'XAG',
+  платина:'XPT', platinum:'XPT', паладій:'XPD', palladium:'XPD',
+  // Stocks & ETFs
+  tesla:'TSLA', тесла:'TSLA',
+  's&p 500':'SPY', 's&p500':'SPY', sp500:'SPY', 'sp 500':'SPY',
+  cp500:'SPY', 'cp 500':'SPY',
+  сп500:'SPY', 'сп 500':'SPY', ср500:'SPY', 'ср 500':'SPY',
+  apple:'AAPL', епл:'AAPL', ейпл:'AAPL',
+  microsoft:'MSFT', майкрософт:'MSFT',
+  nvidia:'NVDA', нвідіа:'NVDA', нвидиа:'NVDA',
+  google:'GOOGL', гугл:'GOOGL', alphabet:'GOOGL',
+  amazon:'AMZN', амазон:'AMZN',
+  meta:'META', мета:'META', facebook:'META',
+  netflix:'NFLX', нетфлікс:'NFLX',
+  amd:'AMD', амд:'AMD',
+  intel:'INTC', інтел:'INTC',
+  'coca-cola':'KO', 'кока-кола':'KO', cola:'KO',
+  mcdonalds:'MCD', макдональдс:'MCD',
+  visa:'V', віза:'V',
+  palantir:'PLTR', палантір:'PLTR',
+  coinbase:'COIN', коінбейс:'COIN',
+  nasdaq:'QQQ', насдак:'QQQ',
+  berkshire:'BRK-B', беркшир:'BRK-B',
+  disney:'DIS', дісней:'DIS',
+  boeing:'BA', боїнг:'BA',
+  uber:'UBER', убер:'UBER',
+  shopify:'SHOP', шопіфай:'SHOP'
+};
+
+const METAL_SYMBOLS = { XAU:'XAU', XAG:'XAG', XPT:'XPT', XPD:'XPD', GOLD:'XAU', SILVER:'XAG', PLATINUM:'XPT', PALLADIUM:'XPD' };
+const STABLECOINS = new Set(['USDT', 'USDC', 'DAI', 'BUSD', 'FDUSD', 'TUSD']);
+
+let _fetchingPrices = false;
+let _ws = null;
+let _wsReconnectTimer = null;
+let _wsMap = {}; // symbolLower -> [asset, ...]
+let _livePollTimer = null;
+
+function resolveSymbol(a) {
+  let sym = (a.ticker || '').trim().toUpperCase();
+  if (!sym) {
+    const n = (a.name || '').toLowerCase().trim();
+    sym = NAME_TO_TICKER[n] || n.toUpperCase();
+  }
+  if (a.category === 'stocks' && sym.endsWith('.US')) {
+    sym = sym.slice(0, -3);
+  }
+  return sym;
+}
+
+function updateLiveStatus(status, label) {
+  const badge = document.getElementById('live-status-badge');
+  const text = document.getElementById('live-status-text');
+  if (!badge || !text) return;
+  badge.className = 'live-badge ' + status;
+  if (label) {
+    text.textContent = label;
+  } else if (status === 'online') {
+    text.textContent = `LIVE • ${fmtClock()}`;
+  } else if (status === 'syncing') {
+    text.textContent = 'Оновлення…';
+  } else {
+    text.textContent = 'Офлайн';
+  }
+}
+
+function applyPriceUpdate(asset, newPrice, changesMap) {
+  if (!asset || asset.manualPrice !== null) return;
+  if (typeof newPrice !== 'number' || isNaN(newPrice) || newPrice <= 0) return;
+  const oldPrice = asset.currentPrice;
+  if (oldPrice !== newPrice) {
+    changesMap[asset.id] = newPrice > oldPrice ? 'up' : 'down';
+    asset.currentPrice = newPrice;
+    asset.updatedAt = Date.now();
+  }
+}
+
+function connectLiveStreams() {
+  if (_wsReconnectTimer) { clearTimeout(_wsReconnectTimer); _wsReconnectTimer = null; }
+  if (_ws) {
+    try { _ws.onclose = null; _ws.close(); } catch(e) {}
+    _ws = null;
+  }
+
+  if (!navigator.onLine) {
+    updateLiveStatus('offline');
+    return;
+  }
+
+  _wsMap = {};
+  const streams = new Set();
+
+  state.assets.forEach(a => {
+    if (a.manualPrice !== null) return;
+    const sym = resolveSymbol(a);
+    if (!sym) return;
+
+    if (a.category === 'crypto' && !STABLECOINS.has(sym)) {
+      const pair = (sym + 'USDT').toLowerCase();
+      streams.add(`${pair}@miniTicker`);
+      if (!_wsMap[pair]) _wsMap[pair] = [];
+      _wsMap[pair].push(a);
+    } else if (a.category === 'metals' && (sym === 'XAU' || sym === 'GOLD')) {
+      // PAXG tracks 1 troy oz of physical gold in real time
+      const pair = 'paxgusdt';
+      streams.add(`${pair}@miniTicker`);
+      if (!_wsMap[pair]) _wsMap[pair] = [];
+      _wsMap[pair].push(a);
+    }
+  });
+
+  if (streams.size === 0) {
+    updateLiveStatus(navigator.onLine ? 'online' : 'offline', state.assets.length ? 'LIVE (авто)' : 'LIVE');
+    return;
+  }
+
+  try {
+    const url = `${BINANCE_WS}?streams=${[...streams].join('/')}`;
+    _ws = new WebSocket(url);
+
+    _ws.onopen = () => {
+      updateLiveStatus('online');
+    };
+
+    _ws.onmessage = (ev) => {
+      try {
+        const msg = JSON.parse(ev.data);
+        const d = msg.data || msg;
+        if (!d || !d.s || !d.c) return;
+        const pair = d.s.toLowerCase();
+        const price = parseFloat(d.c);
+        const targets = _wsMap[pair];
+        if (!targets || isNaN(price) || price <= 0) return;
+
+        const changes = {};
+        targets.forEach(a => applyPriceUpdate(a, price, changes));
+        if (Object.keys(changes).length > 0) {
+          state.settings.lastPriceUpdate = Date.now();
+          updateLiveUI(changes);
+        }
+        updateLiveStatus('online');
+      } catch(e) {}
+    };
+
+    _ws.onerror = () => {};
+
+    _ws.onclose = () => {
+      _ws = null;
+      if (navigator.onLine && Object.keys(_wsMap).length > 0) {
+        _wsReconnectTimer = setTimeout(connectLiveStreams, 5000);
+      } else if (!navigator.onLine) {
+        updateLiveStatus('offline');
+      }
+    };
+  } catch(e) {
+    console.warn('WS init failed:', e);
+  }
+}
+
+async function fetchStockPrice(symbol) {
+  const finnhubKey = (state.settings.finnhubKey || '').trim();
+  if (finnhubKey) {
+    try {
+      const r = await fetch(`https://finnhub.io/api/v1/quote?symbol=${encodeURIComponent(symbol)}&token=${encodeURIComponent(finnhubKey)}`);
+      if (r.ok) {
+        const d = await r.json();
+        if (d && d.c > 0) return d.c;
+      }
+    } catch(e) {}
+  }
+
+  // Local server proxy (when running on localhost / 127.0.0.1)
+  if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') {
+    try {
+      const r = await fetch(`/api/stock?symbol=${encodeURIComponent(symbol)}`);
+      if (r.ok) {
+        const d = await r.json();
+        if (typeof d.price === 'number' && d.price > 0) return d.price;
+      }
+    } catch(e) {}
+  }
+
+  // CNBC public quote endpoint (CORS-friendly)
+  try {
+    const cnbcSym = symbol.replace('-', '.');
+    const r = await fetch(`https://quote.cnbc.com/quote-html-webservice/restQuote/symbolType/symbol?symbols=${encodeURIComponent(cnbcSym)}&requestMethod=itv&noform=1&partnerId=2&fund=1&exthrs=1&output=json&events=1`);
+    if (r.ok) {
+      const d = await r.json();
+      const raw = d?.FormattedQuoteResult?.FormattedQuote?.[0]?.last;
+      const price = parseFloat(String(raw || '').replace(/,/g, ''));
+      if (!isNaN(price) && price > 0) return price;
+    }
+  } catch(e) {}
+
+  // Fallback via Yahoo Finance chart API (direct or CORS proxy)
+  const yahooUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?interval=1m&range=1d`;
+  const urls = [
+    yahooUrl,
+    `https://api.allorigins.win/raw?url=${encodeURIComponent(yahooUrl)}`
+  ];
+  for (const u of urls) {
+    try {
+      const r = await fetch(u);
+      if (!r.ok) continue;
+      const d = await r.json();
+      const price = d?.chart?.result?.[0]?.meta?.regularMarketPrice;
+      if (typeof price === 'number' && price > 0) return price;
+    } catch(e) {}
+  }
+  return null;
+}
+
+async function fetchPrices(showNotification = true) {
+  if (_fetchingPrices) return;
+  if (!navigator.onLine) {
+    updateLiveStatus('offline');
+    if (showNotification) showToast('Немає з\'єднання з інтернетом (офлайн)', 'error');
+    return;
+  }
+
+  const autoAssets = state.assets.filter(a => a.manualPrice === null);
+  if (autoAssets.length === 0) {
+    if (showNotification) showToast('Немає активів з автоціною для оновлення');
+    return;
+  }
+
+  _fetchingPrices = true;
+  if (showNotification) updateLiveStatus('syncing');
+
+  const changes = {};
+  let updatedCount = 0;
+
+  try {
+    // 1. Crypto via Binance REST + CoinGecko fallback
+    const cryptoAssets = autoAssets.filter(a => a.category === 'crypto');
+    const unresolvedCrypto = [];
+
+    if (cryptoAssets.length > 0) {
+      cryptoAssets.forEach(a => {
+        const sym = resolveSymbol(a);
+        if (STABLECOINS.has(sym)) {
+          applyPriceUpdate(a, 1.0, changes);
+          updatedCount++;
+        } else {
+          unresolvedCrypto.push(a);
+        }
+      });
+
+      if (unresolvedCrypto.length > 0) {
+        const pairs = [...new Set(unresolvedCrypto.map(a => resolveSymbol(a) + 'USDT'))];
+        const stillUnresolved = [];
+        try {
+          const res = await fetch(`${BINANCE_REST}?symbols=${encodeURIComponent(JSON.stringify(pairs))}`);
+          if (res.ok) {
+            const arr = await res.json();
+            const map = {};
+            if (Array.isArray(arr)) arr.forEach(x => { map[x.symbol] = parseFloat(x.price); });
+            unresolvedCrypto.forEach(a => {
+              const p = map[resolveSymbol(a) + 'USDT'];
+              if (p > 0) {
+                applyPriceUpdate(a, p, changes);
+                updatedCount++;
+              } else {
+                stillUnresolved.push(a);
+              }
+            });
+          } else {
+            stillUnresolved.push(...unresolvedCrypto);
+          }
+        } catch(e) {
+          stillUnresolved.push(...unresolvedCrypto);
+        }
+
+        // CoinGecko for coins not on Binance
+        if (stillUnresolved.length > 0) {
+          const idSet = new Set();
+          const idToAssets = {};
+          stillUnresolved.forEach(a => {
+            const key = (a.ticker || a.name).toLowerCase().trim();
+            const cgId = COINGECKO_MAP[key];
+            if (cgId) {
+              idSet.add(cgId);
+              if (!idToAssets[cgId]) idToAssets[cgId] = [];
+              idToAssets[cgId].push(a);
+            }
+          });
+          if (idSet.size > 0) {
+            try {
+              const res = await fetch(`${COINGECKO_API}?ids=${[...idSet].join(',')}&vs_currencies=usd`);
+              if (res.ok) {
+                const data = await res.json();
+                for (const [cgId, list] of Object.entries(idToAssets)) {
+                  if (data[cgId]?.usd > 0) {
+                    list.forEach(a => { applyPriceUpdate(a, data[cgId].usd, changes); updatedCount++; });
+                  }
+                }
+              }
+            } catch(e) {}
+          }
+        }
+      }
+    }
+
+    // 2. Precious Metals via Gold-API
+    const metalAssets = autoAssets.filter(a => a.category === 'metals');
+    if (metalAssets.length > 0) {
+      const metalSyms = [...new Set(metalAssets.map(a => METAL_SYMBOLS[resolveSymbol(a)]).filter(Boolean))];
+      await Promise.all(metalSyms.map(async mSym => {
+        try {
+          const r = await fetch(`${GOLD_API}${mSym}`);
+          if (r.ok) {
+            const d = await r.json();
+            if (d && d.price > 0) {
+              metalAssets.filter(a => METAL_SYMBOLS[resolveSymbol(a)] === mSym).forEach(a => {
+                applyPriceUpdate(a, d.price, changes);
+                updatedCount++;
+              });
+            }
+          }
+        } catch(e) {}
+      }));
+    }
+
+    // 3. Stocks
+    const stockAssets = autoAssets.filter(a => a.category === 'stocks');
+    if (stockAssets.length > 0) {
+      const stockSyms = [...new Set(stockAssets.map(a => resolveSymbol(a)).filter(Boolean))];
+      await Promise.all(stockSyms.map(async sSym => {
+        const p = await fetchStockPrice(sSym);
+        if (p > 0) {
+          stockAssets.filter(a => resolveSymbol(a) === sSym).forEach(a => {
+            applyPriceUpdate(a, p, changes);
+            updatedCount++;
+          });
+        }
+      }));
+    }
+
+    state.settings.lastPriceUpdate = Date.now();
+    saveState();
+    updateLiveUI(changes);
+    updateLiveStatus('online');
+    if (showNotification) {
+      showToast(`Оновлено ціни (${updatedCount})`, 'success');
+    }
+  } catch(e) {
+    console.error('Price fetch error:', e);
+    updateLiveStatus('offline');
+    if (showNotification) showToast('Помилка оновлення цін. Перевірте з\'єднання.', 'error');
+  } finally {
+    _fetchingPrices = false;
+  }
+}
+
+// ============= RENDERING =============
+function renderAll() {
+  renderDashboard();
+  renderCryptoSection();
+  renderStocksSection();
+  renderOperations();
+  renderAnalytics();
+  renderSettings();
+}
+
+function updateLiveUI(changes = {}) {
+  const p = calcPortfolio();
+  const pnlPct = p.totalCost > 0 ? ((p.pnl / p.totalCost) * 100) : 0;
+  const pnlClass = p.pnl >= 0 ? 'pnl-positive' : 'pnl-negative';
+  const pnlSign = p.pnl >= 0 ? '+' : '';
+
+  const totalEl = document.getElementById('kpi-total-value');
+  if (totalEl) totalEl.textContent = '$' + fmt(p.totalValue, 2);
+
+  const pnlEl = document.getElementById('kpi-total-pnl');
+  if (pnlEl) {
+    pnlEl.textContent = pnlSign + '$' + fmt(Math.abs(p.pnl), 2);
+    pnlEl.className = 'kpi-value tabular ' + pnlClass;
+  }
+
+  const pnlPctEl = document.getElementById('kpi-total-pnl-pct');
+  if (pnlPctEl) {
+    pnlPctEl.textContent = pnlSign + pnlPct.toFixed(2) + '%';
+    pnlPctEl.className = 'kpi-sub tabular ' + pnlClass;
+  }
+
+  renderCategoryStat('crypto', p.byCategory.crypto);
+  const stocksMetals = {
+    value: (p.byCategory.stocks?.value || 0) + (p.byCategory.metals?.value || 0),
+    cost: (p.byCategory.stocks?.cost || 0) + (p.byCategory.metals?.cost || 0),
+    count: (p.byCategory.stocks?.count || 0) + (p.byCategory.metals?.count || 0),
+  };
+  renderCategoryStat('stocks', stocksMetals);
+  renderPieChart(p);
+
+  // Update individual asset cards & position rows in-place
+  for (const a of state.assets) {
+    const val = a.quantity * a.currentPrice;
+    const pnl = val - a.totalCost;
+    const aPnlPct = a.totalCost > 0 ? ((pnl / a.totalCost) * 100) : 0;
+    const aPnlClass = pnl >= 0 ? 'pnl-positive' : 'pnl-negative';
+    const aPnlSign = pnl >= 0 ? '+' : '';
+    const dir = changes[a.id];
+
+    const card = document.querySelector(`.asset-card[data-id="${a.id}"]`);
+    if (card) {
+      const priceEl = card.querySelector('[data-field="price"]');
+      const valEl = card.querySelector('[data-field="value"]');
+      const aPnlEl = card.querySelector('[data-field="pnl"]');
+      if (priceEl) {
+        priceEl.textContent = '$' + fmt(a.currentPrice);
+        if (dir) {
+          priceEl.classList.remove('flash-up', 'flash-down');
+          void priceEl.offsetWidth;
+          priceEl.classList.add(dir === 'up' ? 'flash-up' : 'flash-down');
+        }
+      }
+      if (valEl) valEl.textContent = '$' + fmt(val, 2);
+      if (aPnlEl) {
+        aPnlEl.textContent = `${aPnlSign}$${fmt(Math.abs(pnl), 2)} (${aPnlSign}${aPnlPct.toFixed(2)}%)`;
+        aPnlEl.className = 'asset-pnl-pill tabular ' + aPnlClass;
+      }
+    }
+
+    const row = document.querySelector(`.position-row[data-id="${a.id}"]`);
+    if (row) {
+      const rVal = row.querySelector('[data-field="value"]');
+      const rPrice = row.querySelector('[data-field="price"]');
+      const rPnl = row.querySelector('[data-field="pnl"]');
+      if (rVal) rVal.textContent = '$' + fmt(val, 2);
+      if (rPrice) {
+        rPrice.textContent = '$' + fmt(a.currentPrice);
+        if (dir) {
+          rPrice.classList.remove('flash-up', 'flash-down');
+          void rPrice.offsetWidth;
+          rPrice.classList.add(dir === 'up' ? 'flash-up' : 'flash-down');
+        }
+      }
+      if (rPnl) {
+        rPnl.textContent = `${aPnlSign}${fmt(Math.abs(pnl), 2)} (${aPnlSign}${aPnlPct.toFixed(1)}%)`;
+        rPnl.className = 'tabular ' + aPnlClass;
+      }
+    }
+  }
+}
+
+function renderDashboard() {
+  const p = calcPortfolio();
+  const pnlPct = p.totalCost > 0 ? ((p.pnl / p.totalCost) * 100) : 0;
+  const pnlClass = p.pnl >= 0 ? 'pnl-positive' : 'pnl-negative';
+  const pnlSign = p.pnl >= 0 ? '+' : '';
+
+  document.getElementById('kpi-total-value').textContent = '$' + fmt(p.totalValue, 2);
+  document.getElementById('kpi-total-cost').textContent = '$' + fmt(p.totalCost, 2);
+
+  const pnlEl = document.getElementById('kpi-total-pnl');
+  pnlEl.textContent = pnlSign + '$' + fmt(Math.abs(p.pnl), 2);
+  pnlEl.className = 'kpi-value tabular ' + pnlClass;
+
+  const pnlPctEl = document.getElementById('kpi-total-pnl-pct');
+  pnlPctEl.textContent = pnlSign + pnlPct.toFixed(2) + '%';
+  pnlPctEl.className = 'kpi-sub tabular ' + pnlClass;
+
+  // Category stats
+  renderCategoryStat('crypto', p.byCategory.crypto);
+  const stocksMetals = {
+    value: (p.byCategory.stocks?.value || 0) + (p.byCategory.metals?.value || 0),
+    cost: (p.byCategory.stocks?.cost || 0) + (p.byCategory.metals?.cost || 0),
+    count: (p.byCategory.stocks?.count || 0) + (p.byCategory.metals?.count || 0),
+  };
+  renderCategoryStat('stocks', stocksMetals);
+
+  // Pie chart
+  renderPieChart(p);
+
+  // Positions list
+  renderPositionsList(p.totalValue);
+}
+
+function renderCategoryStat(key, data) {
+  const d = data || { value: 0, cost: 0, count: 0 };
+  const pnl = d.value - d.cost;
+  const pnlClass = pnl >= 0 ? 'pnl-positive' : 'pnl-negative';
+  const pnlSign = pnl >= 0 ? '+' : '';
+  document.getElementById(`cat-${key}-value`).textContent = '$' + fmt(d.value, 2);
+  const pnlEl = document.getElementById(`cat-${key}-pnl`);
+  pnlEl.textContent = pnlSign + '$' + fmt(Math.abs(pnl), 2);
+  pnlEl.className = 'cat-stat-value tabular ' + pnlClass;
+  document.getElementById(`cat-${key}-cost`).textContent = '$' + fmt(d.cost, 2);
+  document.getElementById(`cat-${key}-count`).textContent = d.count;
+}
+
+function renderPieChart(portfolio) {
+  const canvas = document.getElementById('pie-chart');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const dpr = window.devicePixelRatio || 1;
+  const size = 220;
+  canvas.width = size * dpr;
+  canvas.height = size * dpr;
+  canvas.style.width = size + 'px';
+  canvas.style.height = size + 'px';
+  ctx.scale(dpr, dpr);
+
+  const center = size / 2;
+  const radius = size / 2 - 10;
+  const innerR = radius * 0.55;
+
+  ctx.clearRect(0, 0, size, size);
+
+  const segments = [...state.assets]
+    .map(a => ({ label: a.name, value: a.quantity * a.currentPrice }))
+    .filter(s => s.value > 0)
+    .sort((a, b) => b.value - a.value)
+    .map((s, idx) => ({ ...s, color: getAssetColor(idx) }));
+
+  if (segments.length === 0) {
+    ctx.fillStyle = '#1e2d48';
+    ctx.beginPath();
+    ctx.arc(center, center, radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#0c1322';
+    ctx.beginPath();
+    ctx.arc(center, center, innerR, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#64748b';
+    ctx.font = '13px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('Немає даних', center, center);
+
+    document.getElementById('chart-legend').innerHTML = '';
+    return;
+  }
+
+  const total = segments.reduce((s, seg) => s + seg.value, 0);
+  let startAngle = -Math.PI / 2;
+
+  segments.forEach(seg => {
+    const sliceAngle = (seg.value / total) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.moveTo(center, center);
+    ctx.arc(center, center, radius, startAngle, startAngle + sliceAngle);
+    ctx.closePath();
+    ctx.fillStyle = seg.color;
+    ctx.fill();
+    ctx.strokeStyle = '#060a12';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    startAngle += sliceAngle;
+  });
+
+  // Inner circle (donut)
+  ctx.beginPath();
+  ctx.arc(center, center, innerR, 0, Math.PI * 2);
+  ctx.fillStyle = '#0c1322';
+  ctx.fill();
+
+  // Center text
+  ctx.fillStyle = '#e2e8f0';
+  ctx.font = 'bold 16px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('$' + fmtCompact(total), center, center);
+
+  // Legend
+  const legendEl = document.getElementById('chart-legend');
+  legendEl.innerHTML = segments.map(seg => {
+    const pct = ((seg.value / total) * 100).toFixed(1);
+    return `<div class="legend-item">
+      <span class="legend-color" style="background:${seg.color}"></span>
+      <span class="legend-label">${escHtml(seg.label)}</span>
+      <span class="legend-value tabular">$${fmt(seg.value, 2)} (${pct}%)</span>
+    </div>`;
+  }).join('');
+}
+
+function renderPositionsList(totalValue) {
+  const list = document.getElementById('positions-list');
+  const headerWrap = document.getElementById('positions-header-wrap');
+
+  if (state.assets.length === 0) {
+    headerWrap.innerHTML = '';
+    list.innerHTML = '<div class="empty-state"><p>Поки що немає активів. Додайте перший!</p></div>';
+    return;
+  }
+
+  headerWrap.innerHTML = `<div class="positions-header">
+    <div>Актив</div><div style="text-align:right">Вартість</div><div style="text-align:right">Ціна</div><div style="text-align:right">Кількість</div><div style="text-align:right">P&L</div>
+  </div>`;
+
+  const sorted = [...state.assets].sort((a, b) => (b.quantity * b.currentPrice) - (a.quantity * a.currentPrice));
+
+  list.innerHTML = sorted.map(a => {
+    const val = a.quantity * a.currentPrice;
+    const pnl = val - a.totalCost;
+    const pnlPct = a.totalCost > 0 ? ((pnl / a.totalCost) * 100) : 0;
+    const pnlClass = pnl >= 0 ? 'pnl-positive' : 'pnl-negative';
+    const pnlSign = pnl >= 0 ? '+' : '';
+    const catClass = 'cat-' + a.category;
+    return `<div class="position-row" data-id="${a.id}" onclick="switchTab('${a.category === 'crypto' ? 'crypto' : 'stocks'}')">
+      <div class="position-name"><span class="position-cat ${catClass}">${(a.ticker || a.category).substring(0, 5)}</span> <span>${escHtml(a.name)}</span></div>
+      <div class="tabular" data-field="value" style="text-align:right">$${fmt(val, 2)}</div>
+      <div class="tabular" data-field="price" style="text-align:right">$${fmt(a.currentPrice)}</div>
+      <div class="tabular" style="text-align:right">${fmt(a.quantity)}</div>
+      <div class="tabular ${pnlClass}" data-field="pnl" style="text-align:right">${pnlSign}${fmt(Math.abs(pnl), 2)} (${pnlSign}${pnlPct.toFixed(1)}%)</div>
+    </div>`;
+  }).join('');
+}
+
+// ============= ASSET CARDS =============
+function renderAssetCard(a, idx = 0) {
+  const val = a.quantity * a.currentPrice;
+  const pnl = val - a.totalCost;
+  const pnlPct = a.totalCost > 0 ? ((pnl / a.totalCost) * 100) : 0;
+  const pnlClass = pnl >= 0 ? 'pnl-positive' : 'pnl-negative';
+  const pnlSign = pnl >= 0 ? '+' : '';
+  const manualTag = a.manualPrice !== null ? `<span class="asset-manual-price">⚡ ручна ціна</span>` : '';
+  const accent = getAssetColor(idx);
+  const initials = (a.name || '?').trim().slice(0, 2).toUpperCase();
+  const catLabel = CATEGORY_LABELS[a.category] || a.category;
+
+  return `<div class="asset-card" data-id="${a.id}" style="--card-accent:${accent}">
+    <div class="asset-header">
+      <div class="asset-title-wrap">
+        <div class="asset-avatar" style="background:${accent}">${escHtml(initials)}</div>
+        <div style="min-width:0">
+          <div class="asset-name">${escHtml(a.name)}</div>
+          <div class="asset-cat-sub">
+            <span>${escHtml(catLabel)}</span>
+            <span>•</span>
+            <span>Докупівель: ${a.purchases || 1}</span>
+            ${manualTag}
+          </div>
+        </div>
+      </div>
+      <div class="asset-pnl-pill tabular ${pnlClass}" data-field="pnl">${pnlSign}$${fmt(Math.abs(pnl), 2)} (${pnlSign}${pnlPct.toFixed(2)}%)</div>
+    </div>
+    <div class="asset-metrics">
+      <div class="metric-box">
+        <span class="metric-label">Кількість</span>
+        <span class="metric-value tabular">${fmt(a.quantity)}</span>
+      </div>
+      <div class="metric-box">
+        <span class="metric-label">Сер. ціна купівлі</span>
+        <span class="metric-value tabular">$${fmt(a.avgPrice)}</span>
+      </div>
+      <div class="metric-box">
+        <span class="metric-label">Поточна ціна</span>
+        <span class="metric-value tabular" data-field="price">$${fmt(a.currentPrice)}</span>
+      </div>
+      <div class="metric-box">
+        <span class="metric-label">Собівартість</span>
+        <span class="metric-value tabular">$${fmt(a.totalCost, 2)}</span>
+      </div>
+      <div class="metric-box span-2">
+        <span class="metric-label">Поточна вартість</span>
+        <span class="metric-value tabular" data-field="value" style="font-size:16px">$${fmt(val, 2)}</span>
+      </div>
+    </div>
+    ${a.note ? `<div class="asset-note-box" title="${escHtml(a.note)}">💬 ${escHtml(a.note)}</div>` : ''}
+    <div class="asset-actions">
+      <button class="btn btn-sm btn-primary" onclick="openAddModal('${a.category}','${escHtml(a.name)}')">+ Докупити</button>
+      <button class="btn btn-sm btn-sell" onclick="openSellModal('${a.id}')">− Продати</button>
+      <button class="btn btn-sm btn-secondary" onclick="openPriceModal('${a.id}')">Ціна</button>
+      <button class="btn btn-sm btn-secondary" onclick="openEditModal('${a.id}')">Ред.</button>
+      <button class="btn btn-sm btn-danger" onclick="openDeleteModal('${a.id}')">Вид.</button>
+    </div>
+  </div>`;
+}
+
+function renderCryptoSection() {
+  const list = document.getElementById('crypto-assets-list');
+  const assets = state.assets.filter(a => a.category === 'crypto');
+  if (assets.length === 0) {
+    list.innerHTML = '<div class="empty-state"><p>Немає крипто-активів</p><button class="btn btn-primary" onclick="openAddModal(\'crypto\')">+ Додати першу крипту</button></div>';
+    return;
+  }
+  list.innerHTML = assets.sort((a, b) => (b.quantity * b.currentPrice) - (a.quantity * a.currentPrice)).map((a, i) => renderAssetCard(a, i)).join('');
+}
+
+function renderStocksSection() {
+  const list = document.getElementById('stocks-assets-list');
+  const assets = state.assets.filter(a => a.category !== 'crypto');
+  if (assets.length === 0) {
+    list.innerHTML = '<div class="empty-state"><p>Немає акцій, металів чи інших активів</p><button class="btn btn-blue" onclick="openAddModal(\'stocks\')">+ Додати актив</button></div>';
+    return;
+  }
+  list.innerHTML = assets.sort((a, b) => (b.quantity * b.currentPrice) - (a.quantity * a.currentPrice)).map((a, i) => renderAssetCard(a, i + 4)).join('');
+}
+
+// ============= OPERATIONS & SALES STATS =============
+function calcSalesStats() {
+  let buyTotal = 0, buyCount = 0;
+  let sellTotal = 0, sellCount = 0;
+  let realizedPnl = 0, soldCostBasis = 0, trackedSellCount = 0;
+  let winCount = 0, lossCount = 0;
+  const byAsset = {};
+
+  state.operations.forEach(o => {
+    const t = Number(o.total) || 0;
+    if (o.type === 'sell') {
+      sellTotal += t;
+      sellCount++;
+      if (o.realizedPnl !== null && o.realizedPnl !== undefined && !isNaN(o.realizedPnl)) {
+        const pnl = Number(o.realizedPnl);
+        const cb = Number(o.costBasis) || 0;
+        realizedPnl += pnl;
+        soldCostBasis += cb;
+        trackedSellCount++;
+        if (pnl >= 0) winCount++; else lossCount++;
+      }
+      const key = o.assetName || 'Інше';
+      if (!byAsset[key]) byAsset[key] = { soldTotal: 0, pnl: 0, count: 0, hasPnl: false };
+      byAsset[key].soldTotal += t;
+      byAsset[key].count++;
+      if (o.realizedPnl !== null && o.realizedPnl !== undefined && !isNaN(o.realizedPnl)) {
+        byAsset[key].pnl += Number(o.realizedPnl);
+        byAsset[key].hasPnl = true;
+      }
+    } else {
+      buyTotal += t;
+      buyCount++;
+    }
+  });
+
+  const roi = soldCostBasis > 0 ? (realizedPnl / soldCostBasis) * 100 : 0;
+  return { buyTotal, buyCount, sellTotal, sellCount, realizedPnl, soldCostBasis, trackedSellCount, winCount, lossCount, roi, byAsset };
+}
+
+function renderOperations() {
+  const statsEl = document.getElementById('ops-stats-grid');
+  if (statsEl) {
+    const s = calcSalesStats();
+    const pnlClass = s.realizedPnl >= 0 ? 'pnl-positive' : 'pnl-negative';
+    const pnlSign = s.realizedPnl >= 0 ? '+' : '-';
+    const roiSign = s.realizedPnl >= 0 ? '+' : '';
+    statsEl.innerHTML = `
+      <div class="ops-stat-card" style="--stat-color:var(--accent)">
+        <div class="ops-stat-label">Куплено всього</div>
+        <div class="ops-stat-value tabular">$${fmt(s.buyTotal, 2)}</div>
+        <div class="ops-stat-sub">Угод купівлі: ${s.buyCount}</div>
+      </div>
+      <div class="ops-stat-card" style="--stat-color:var(--yellow)">
+        <div class="ops-stat-label">Продано всього</div>
+        <div class="ops-stat-value tabular" style="color:var(--yellow)">$${fmt(s.sellTotal, 2)}</div>
+        <div class="ops-stat-sub">Угод продажу: ${s.sellCount}</div>
+      </div>
+      <div class="ops-stat-card" style="--stat-color:${s.realizedPnl >= 0 ? 'var(--green)' : 'var(--red)'}">
+        <div class="ops-stat-label">Реалізований P&L</div>
+        <div class="ops-stat-value tabular ${pnlClass}">${s.trackedSellCount > 0 ? `${pnlSign}$${fmt(Math.abs(s.realizedPnl), 2)}` : '$0.00'}</div>
+        <div class="ops-stat-sub">${s.trackedSellCount > 0 ? `ROI: ${roiSign}${s.roi.toFixed(1)}%` : 'Немає продажів з обліком'}</div>
+      </div>
+      <div class="ops-stat-card" style="--stat-color:var(--cyan)">
+        <div class="ops-stat-label">Всього операцій</div>
+        <div class="ops-stat-value tabular">${s.buyCount + s.sellCount}</div>
+        <div class="ops-stat-sub">Успішних продажів: ${s.winCount}/${s.trackedSellCount}</div>
+      </div>`;
+  }
+
+  const list = document.getElementById('operations-list');
+  const search = (document.getElementById('ops-search').value || '').toLowerCase().trim();
+  const filter = document.getElementById('ops-filter').value;
+  const typeFilter = (document.getElementById('ops-type-filter')?.value) || 'all';
+
+  let ops = [...state.operations].sort((a, b) => b.date - a.date);
+
+  if (typeFilter !== 'all') {
+    ops = ops.filter(o => o.type === typeFilter);
+  }
+  if (filter !== 'all') {
+    ops = ops.filter(o => o.category === filter);
+  }
+  if (search) {
+    ops = ops.filter(o =>
+      (o.assetName || '').toLowerCase().includes(search) ||
+      (o.note || '').toLowerCase().includes(search)
+    );
+  }
+
+  if (ops.length === 0) {
+    list.innerHTML = '<div class="ops-empty">Операцій не знайдено</div>';
+    return;
+  }
+
+  list.innerHTML = ops.map(o => {
+    const isSell = o.type === 'sell';
+    const catClass = isSell ? 'op-sell' : (o.type === 'buy' ? 'op-buy' : 'op-add');
+    const cardClass = isSell ? 'op-card-sell' : (o.type === 'buy' ? 'op-card-buy' : 'op-card-add');
+    const typeLabel = isSell ? 'Продаж' : (o.type === 'buy' ? 'Купівля' : 'Докупівля');
+    let pnlBadge = '';
+    if (isSell && o.realizedPnl !== null && o.realizedPnl !== undefined && !isNaN(o.realizedPnl)) {
+      const p = Number(o.realizedPnl);
+      const pClass = p >= 0 ? 'pnl-positive' : 'pnl-negative';
+      const pSign = p >= 0 ? '+' : '-';
+      pnlBadge = `<span class="op-pnl-badge tabular ${pClass}">${pSign}$${fmt(Math.abs(p), 2)}</span>`;
+    }
+    return `<div class="operation-item ${cardClass}">
+      <div class="op-header">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <span class="op-type ${catClass}">${typeLabel}</span>
+          ${pnlBadge}
+        </div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span class="op-date">${fmtDate(o.date)}</span>
+          <button class="btn btn-xs btn-secondary" onclick="openEditOperationModal('${o.id}')" title="Редагувати запис">Ред.</button>
+          <button class="btn btn-xs btn-danger" onclick="deleteOperation('${o.id}')" title="Видалити запис">✕</button>
+        </div>
+      </div>
+      <div class="op-name">${escHtml(o.assetName)}</div>
+      <div class="op-details tabular">${fmt(o.quantity)} × $${fmt(o.price)} = $${fmt(o.total, 2)}</div>
+      ${o.note ? `<div class="op-note">💬 ${escHtml(o.note)}</div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+window.deleteOperation = function(id) {
+  state.operations = state.operations.filter(o => o.id !== id);
+  saveState();
+  renderOperations();
+  renderAnalytics();
+  showToast('Запис операції видалено', 'success');
+};
+
+// ============= ANALYTICS =============
+function renderAnalytics() {
+  const p = calcPortfolio();
+
+  // Structure
+  const structEl = document.getElementById('analytics-structure');
+  const cats = Object.entries(p.byCategory).sort((a, b) => b[1].value - a[1].value);
+  if (cats.length === 0) {
+    structEl.innerHTML = '<div class="ops-empty">Немає даних</div>';
+  } else {
+    const maxVal = Math.max(...cats.map(c => c[1].value));
+    structEl.innerHTML = cats.map(([cat, d]) => {
+      const pct = p.totalValue > 0 ? ((d.value / p.totalValue) * 100).toFixed(1) : '0.0';
+      const barW = maxVal > 0 ? ((d.value / maxVal) * 100) : 0;
+      const pnl = d.value - d.cost;
+      const pnlClass = pnl >= 0 ? 'pnl-positive' : 'pnl-negative';
+      const pnlSign = pnl >= 0 ? '+' : '';
+      return `<div class="struct-item">
+        <div style="flex:1">
+          <div style="display:flex;justify-content:space-between;margin-bottom:2px">
+            <span style="font-weight:600">${CATEGORY_LABELS[cat] || cat}</span>
+            <span class="tabular">${pct}% — $${fmt(d.value, 2)}</span>
+          </div>
+          <div style="font-size:12px;color:var(--text-muted)">P&L: <span class="${pnlClass}">${pnlSign}$${fmt(Math.abs(pnl), 2)}</span> • ${d.count} поз.</div>
+          <div class="struct-bar"><div class="struct-bar-fill" style="width:${barW}%;background:${CATEGORY_COLORS[cat] || '#94a3b8'}"></div></div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  // Top assets
+  const topEl = document.getElementById('analytics-top-assets');
+  const sorted = [...state.assets].sort((a, b) => (b.quantity * b.currentPrice) - (a.quantity * a.currentPrice)).slice(0, 10);
+  if (sorted.length === 0) {
+    topEl.innerHTML = '<div class="ops-empty">Немає даних</div>';
+  } else {
+    topEl.innerHTML = sorted.map((a, i) => {
+      const val = a.quantity * a.currentPrice;
+      const pnl = val - a.totalCost;
+      const pnlClass = pnl >= 0 ? 'pnl-positive' : 'pnl-negative';
+      const pnlSign = pnl >= 0 ? '+' : '';
+      return `<div class="struct-item">
+        <div style="flex:1">
+          <div style="display:flex;justify-content:space-between">
+            <span style="font-weight:600">${i + 1}. ${escHtml(a.name)}</span>
+            <span class="tabular">$${fmt(val, 2)}</span>
+          </div>
+          <div style="font-size:12px;color:var(--text-muted)">
+            <span class="${pnlClass}">${pnlSign}$${fmt(Math.abs(pnl), 2)} (${pnlSign}${(a.totalCost > 0 ? ((pnl / a.totalCost) * 100) : 0).toFixed(1)}%)</span>
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  // Sales Statistics
+  const salesEl = document.getElementById('analytics-sales-stats');
+  if (salesEl) {
+    const s = calcSalesStats();
+    if (s.sellCount === 0) {
+      salesEl.innerHTML = '<div class="ops-empty" style="padding:20px">Ще немає зафіксованих продажів</div>';
+    } else {
+      const pnlClass = s.realizedPnl >= 0 ? 'pnl-positive' : 'pnl-negative';
+      const pnlSign = s.realizedPnl >= 0 ? '+' : '-';
+      const roiSign = s.realizedPnl >= 0 ? '+' : '';
+      const winRate = s.trackedSellCount > 0 ? ((s.winCount / s.trackedSellCount) * 100).toFixed(0) : '0';
+      const topSold = Object.entries(s.byAsset).sort((a, b) => b[1].soldTotal - a[1].soldTotal).slice(0, 5);
+      salesEl.innerHTML = `
+        <div class="ops-stats-grid" style="margin-bottom:14px">
+          <div class="ops-stat-card" style="--stat-color:var(--yellow)">
+            <div class="ops-stat-label">Сума продажів</div>
+            <div class="ops-stat-value tabular" style="color:var(--yellow)">$${fmt(s.sellTotal, 2)}</div>
+            <div class="ops-stat-sub">Угод: ${s.sellCount}</div>
+          </div>
+          <div class="ops-stat-card" style="--stat-color:var(--blue)">
+            <div class="ops-stat-label">Собівартість проданого</div>
+            <div class="ops-stat-value tabular">$${fmt(s.soldCostBasis, 2)}</div>
+            <div class="ops-stat-sub">З обліком: ${s.trackedSellCount}</div>
+          </div>
+          <div class="ops-stat-card" style="--stat-color:${s.realizedPnl >= 0 ? 'var(--green)' : 'var(--red)'}">
+            <div class="ops-stat-label">Реалізований P&L</div>
+            <div class="ops-stat-value tabular ${pnlClass}">${pnlSign}$${fmt(Math.abs(s.realizedPnl), 2)}</div>
+            <div class="ops-stat-sub">ROI: ${roiSign}${s.roi.toFixed(1)}%</div>
+          </div>
+          <div class="ops-stat-card" style="--stat-color:var(--green)">
+            <div class="ops-stat-label">Вінрейт</div>
+            <div class="ops-stat-value tabular">${winRate}%</div>
+            <div class="ops-stat-sub">Плюс: ${s.winCount} / Мінус: ${s.lossCount}</div>
+          </div>
+        </div>
+        ${topSold.map(([name, d]) => {
+          const pClass = d.pnl >= 0 ? 'pnl-positive' : 'pnl-negative';
+          const pSign = d.pnl >= 0 ? '+' : '-';
+          return `<div class="struct-item">
+            <div style="flex:1;display:flex;justify-content:space-between;align-items:center;gap:10px">
+              <span style="font-weight:700">${escHtml(name)} <small style="color:var(--text-muted)">(${d.count} угод)</small></span>
+              <span class="tabular">$${fmt(d.soldTotal, 2)} ${d.hasPnl ? `<span class="${pClass}" style="margin-left:8px">${pSign}$${fmt(Math.abs(d.pnl), 2)}</span>` : ''}</span>
+            </div>
+          </div>`;
+        }).join('')}`;
+    }
+  }
+
+  // Notes
+  document.getElementById('analytics-notes').value = state.notes || '';
+}
+
+function renderSettings() {
+  const fkEl = document.getElementById('settings-finnhub-key');
+  if (fkEl) fkEl.value = state.settings.finnhubKey || '';
+  const riEl = document.getElementById('settings-refresh-interval');
+  if (riEl) riEl.value = String(state.settings.refreshIntervalSec !== undefined ? state.settings.refreshIntervalSec : 30);
+  const tfEl = document.getElementById('settings-time-format');
+  if (tfEl) tfEl.value = state.settings.timeFormat || '24';
+  const tzEl = document.getElementById('settings-timezone');
+  if (tzEl) tzEl.value = state.settings.timezone || 'local';
+}
+
+// ============= MODALS =============
+function openModal(id) {
+  document.getElementById(id).classList.add('active');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('active');
+  document.body.style.overflow = '';
+}
+
+window.openAddModal = function(category, name) {
+  document.getElementById('form-asset-id').value = '';
+  document.getElementById('form-asset-mode').value = 'add';
+  document.getElementById('modal-asset-title').textContent = name ? `Докупити ${name}` : 'Додати актив';
+  document.getElementById('form-name').value = name || '';
+  document.getElementById('form-category').value = category || 'crypto';
+  document.getElementById('form-quantity').value = '';
+  document.getElementById('form-price').value = '';
+  document.getElementById('form-total').value = '';
+  document.getElementById('form-note').value = '';
+
+  if (name) {
+    document.getElementById('form-name').readOnly = true;
+    document.getElementById('form-category').disabled = true;
+  } else {
+    document.getElementById('form-name').readOnly = false;
+    document.getElementById('form-category').disabled = false;
+  }
+
+  openModal('modal-asset');
+  setTimeout(() => {
+    (name ? document.getElementById('form-quantity') : document.getElementById('form-name')).focus();
+  }, 200);
+};
+
+window.openEditModal = function(id) {
+  const a = state.assets.find(x => x.id === id);
+  if (!a) return;
+  document.getElementById('form-asset-id').value = id;
+  document.getElementById('form-asset-mode').value = 'edit';
+  document.getElementById('modal-asset-title').textContent = 'Редагувати ' + a.name;
+  document.getElementById('form-name').value = a.name;
+  document.getElementById('form-name').readOnly = false;
+  document.getElementById('form-category').value = a.category;
+  document.getElementById('form-category').disabled = false;
+  document.getElementById('form-quantity').value = a.quantity;
+  document.getElementById('form-price').value = a.avgPrice;
+  document.getElementById('form-total').value = a.totalCost;
+  document.getElementById('form-note').value = a.note || '';
+  openModal('modal-asset');
+};
+
+window.openDeleteModal = function(id) {
+  const a = state.assets.find(x => x.id === id);
+  if (!a) return;
+  _deleteTargetId = id;
+  document.getElementById('delete-asset-name').textContent = a.name;
+  openModal('modal-delete');
+};
+
+window.openPriceModal = function(id) {
+  const a = state.assets.find(x => x.id === id);
+  if (!a) return;
+  _priceTargetId = id;
+  document.getElementById('price-asset-info').textContent = `${a.name} — поточна: $${fmt(a.currentPrice)}`;
+  document.getElementById('form-manual-price').value = a.currentPrice;
+  openModal('modal-price');
+};
+
+function updateSellPreview() {
+  const selVal = document.getElementById('sell-asset-select').value;
+  const customWrap = document.getElementById('sell-custom-fields');
+  const infoEl = document.getElementById('sell-available-info');
+  const maxBtn = document.getElementById('btn-sell-max');
+  const pnlEl = document.getElementById('sell-pnl-preview');
+
+  if (selVal === '__custom__') {
+    customWrap.style.display = 'block';
+    infoEl.style.display = 'none';
+    maxBtn.style.display = 'none';
+    pnlEl.style.display = 'none';
+    return;
+  }
+
+  customWrap.style.display = 'none';
+  const a = state.assets.find(x => x.id === selVal);
+  if (!a) return;
+
+  infoEl.style.display = 'block';
+  infoEl.textContent = `Доступно: ${fmt(a.quantity)} • Сер. ціна купівлі: $${fmt(a.avgPrice)} • Поточна: $${fmt(a.currentPrice)}`;
+  maxBtn.style.display = 'inline-flex';
+
+  const q = parseFloat(document.getElementById('sell-quantity').value);
+  const p = parseFloat(document.getElementById('sell-price').value);
+  const t = parseFloat(document.getElementById('sell-total').value) || ((!isNaN(q) && !isNaN(p)) ? q * p : NaN);
+  if (!isNaN(q) && q > 0 && !isNaN(t)) {
+    const costBasis = a.avgPrice * q;
+    const pnl = t - costBasis;
+    const pct = costBasis > 0 ? (pnl / costBasis) * 100 : 0;
+    const cls = pnl >= 0 ? 'pnl-positive' : 'pnl-negative';
+    const sign = pnl >= 0 ? '+' : '-';
+    pnlEl.style.display = 'block';
+    pnlEl.innerHTML = `Очікуваний результат: <strong class="${cls} tabular">${sign}$${fmt(Math.abs(pnl), 2)} (${pnl >= 0 ? '+' : ''}${pct.toFixed(2)}%)</strong>`;
+  } else {
+    pnlEl.style.display = 'none';
+  }
+}
+
+window.openSellModal = function(assetId) {
+  const sel = document.getElementById('sell-asset-select');
+  const options = state.assets.map(a =>
+    `<option value="${a.id}">${escHtml(a.name)} (${fmt(a.quantity)})</option>`
+  ).join('') + '<option value="__custom__">— Інший актив (ручний ввід) —</option>';
+  sel.innerHTML = options;
+
+  if (assetId && state.assets.some(a => a.id === assetId)) {
+    sel.value = assetId;
+  } else if (state.assets.length > 0) {
+    sel.value = state.assets[0].id;
+  } else {
+    sel.value = '__custom__';
+  }
+
+  const chosen = state.assets.find(a => a.id === sel.value);
+  document.getElementById('sell-custom-name').value = '';
+  document.getElementById('sell-quantity').value = '';
+  document.getElementById('sell-price').value = chosen ? chosen.currentPrice : '';
+  document.getElementById('sell-total').value = '';
+  document.getElementById('sell-note').value = '';
+
+  updateSellPreview();
+  openModal('modal-sell');
+  setTimeout(() => document.getElementById('sell-quantity').focus(), 200);
+};
+
+window.openEditOperationModal = function(id) {
+  const op = state.operations.find(o => o.id === id);
+  if (!op) return;
+  document.getElementById('edit-op-id').value = op.id;
+  document.getElementById('edit-op-type').value = op.type || 'buy';
+  document.getElementById('edit-op-category').value = op.category || 'crypto';
+  document.getElementById('edit-op-name').value = op.assetName || '';
+  document.getElementById('edit-op-qty').value = op.quantity ?? '';
+  document.getElementById('edit-op-price').value = op.price ?? '';
+  document.getElementById('edit-op-total').value = op.total ?? '';
+  document.getElementById('edit-op-note').value = op.note || '';
+
+  const d = new Date(op.date || Date.now());
+  const pad = n => String(n).padStart(2, '0');
+  const localIso = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  document.getElementById('edit-op-date').value = localIso;
+
+  openModal('modal-operation');
+};
+
+window.closeModal = closeModal;
+
+// ============= AUTO-CALC FIELDS =============
+function bindTripleCalc(qtyId, priceId, totalId, onChange) {
+  const qty = document.getElementById(qtyId);
+  const price = document.getElementById(priceId);
+  const total = document.getElementById(totalId);
+  if (!qty || !price || !total) return;
+
+  const updateTotal = () => {
+    const q = parseFloat(qty.value);
+    const p = parseFloat(price.value);
+    if (!isNaN(q) && !isNaN(p)) total.value = (q * p).toFixed(2);
+    if (onChange) onChange();
+  };
+
+  qty.addEventListener('input', () => { _lastCalcField = 'qty'; updateTotal(); });
+  price.addEventListener('input', () => { _lastCalcField = 'price'; updateTotal(); });
+  total.addEventListener('input', () => {
+    _lastCalcField = 'total';
+    const t = parseFloat(total.value);
+    const q = parseFloat(qty.value);
+    const p = parseFloat(price.value);
+    if (!isNaN(t)) {
+      if (!isNaN(q) && q > 0) {
+        price.value = (t / q).toFixed(8).replace(/\.?0+$/, '') || '0';
+      } else if (!isNaN(p) && p > 0) {
+        qty.value = (t / p).toFixed(8).replace(/\.?0+$/, '') || '0';
+      }
+    }
+    if (onChange) onChange();
+  });
+}
+
+function setupFormCalc() {
+  bindTripleCalc('form-quantity', 'form-price', 'form-total');
+  bindTripleCalc('sell-quantity', 'sell-price', 'sell-total', updateSellPreview);
+  bindTripleCalc('edit-op-qty', 'edit-op-price', 'edit-op-total');
+}
+
+// ============= EXPORT / IMPORT =============
+window.exportJSON = function() {
+  const data = { assets: state.assets, operations: state.operations, notes: state.notes, settings: state.settings, exportedAt: new Date().toISOString() };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `capital-backup-${new Date().toISOString().split('T')[0]}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast('JSON-бекап збережено', 'success');
+};
+
+window.importJSON = function() {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.json,application/json';
+  input.onchange = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      try {
+        const data = JSON.parse(ev.target.result);
+        if (data.assets && Array.isArray(data.assets)) {
+          state.assets = data.assets;
+          state.operations = data.operations || [];
+          state.notes = data.notes || '';
+          state.settings = data.settings || { lastPriceUpdate: null };
+          saveState();
+          renderAll();
+          showToast(`Імпортовано: ${state.assets.length} активів`, 'success');
+        } else {
+          showToast('Невірний формат файлу', 'error');
+        }
+      } catch(err) {
+        showToast('Помилка читання файлу: ' + err.message, 'error');
+      }
+    };
+    reader.readAsText(file);
+  };
+  input.click();
+};
+
+window.exportCSV = function() {
+  let csv = '\uFEFF'; // BOM for Excel
+  csv += 'Назва,Категорія,Кількість,Середня ціна ($),Поточна ціна ($),Собівартість ($),Вартість ($),P&L ($),P&L (%),Нотатка\n';
+  state.assets.forEach(a => {
+    const val = a.quantity * a.currentPrice;
+    const pnl = val - a.totalCost;
+    const pnlPct = a.totalCost > 0 ? ((pnl / a.totalCost) * 100).toFixed(2) : '0.00';
+    csv += `"${a.name}","${CATEGORY_LABELS[a.category] || a.category}",${a.quantity},${a.avgPrice.toFixed(8)},${a.currentPrice},${a.totalCost.toFixed(2)},${val.toFixed(2)},${pnl.toFixed(2)},${pnlPct},"${(a.note || '').replace(/"/g, '""')}"\n`;
+  });
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `capital-portfolio-${new Date().toISOString().split('T')[0]}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast('CSV-файл збережено', 'success');
+};
+
+window.copyBackup = function() {
+  const data = { assets: state.assets, operations: state.operations, notes: state.notes, settings: state.settings, exportedAt: new Date().toISOString() };
+  const json = JSON.stringify(data, null, 2);
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(json).then(() => {
+      showToast('Бекап скопійовано в буфер обміну ✓', 'success');
+    }).catch(() => {
+      fallbackCopy(json);
+    });
+  } else {
+    fallbackCopy(json);
+  }
+};
+
+function fallbackCopy(text) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.cssText = 'position:fixed;left:-9999px';
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand('copy'); showToast('Бекап скопійовано ✓', 'success'); }
+  catch(e) { showToast('Не вдалося скопіювати', 'error'); }
+  document.body.removeChild(ta);
+}
+
+// ============= TOAST =============
+let _toastTimer = null;
+function showToast(msg, type) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'toast show ' + (type || '');
+  clearTimeout(_toastTimer);
+  _toastTimer = setTimeout(() => { el.classList.remove('show'); }, 3000);
+}
+
+// ============= NAVIGATION =============
+window.switchTab = function(tab) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+
+  document.getElementById('section-' + tab)?.classList.add('active');
+  document.querySelectorAll(`[data-tab="${tab}"]`).forEach(n => n.classList.add('active'));
+
+  // Scroll to top
+  document.getElementById('main-content').scrollTop = 0;
+};
+
+// ============= EVENT LISTENERS =============
+function setupEvents() {
+  // Navigation
+  document.querySelectorAll('.nav-item[data-tab]').forEach(btn => {
+    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+  });
+
+  // Refresh prices button
+  document.getElementById('btn-refresh-prices').addEventListener('click', fetchPrices);
+
+  // Save asset form
+  document.getElementById('btn-save-asset').addEventListener('click', () => {
+    const mode = document.getElementById('form-asset-mode').value;
+    const id = document.getElementById('form-asset-id').value;
+    const name = document.getElementById('form-name').value.trim();
+    const category = document.getElementById('form-category').value;
+    const quantity = parseFloat(document.getElementById('form-quantity').value);
+    const price = parseFloat(document.getElementById('form-price').value);
+    const total = parseFloat(document.getElementById('form-total').value) || (quantity * price);
+    const note = document.getElementById('form-note').value.trim();
+
+    if (!name) { showToast('Вкажіть назву активу', 'error'); return; }
+    if (isNaN(quantity) || quantity <= 0) { showToast('Вкажіть коректну кількість', 'error'); return; }
+    if (isNaN(price) || price <= 0) { showToast('Вкажіть коректну ціну', 'error'); return; }
+
+    const data = { name, category, quantity, price, total, note };
+
+    if (mode === 'edit' && id) {
+      editAsset(id, data);
+      showToast('Актив оновлено', 'success');
+    } else {
+      addAsset(data);
+      showToast('Актив додано', 'success');
+    }
+    closeModal('modal-asset');
+  });
+
+  // Confirm delete
+  document.getElementById('btn-confirm-delete').addEventListener('click', () => {
+    if (_deleteTargetId) {
+      deleteAsset(_deleteTargetId);
+      _deleteTargetId = null;
+      closeModal('modal-delete');
+      showToast('Актив видалено', 'success');
+    }
+  });
+
+  // Save manual price
+  document.getElementById('btn-save-price').addEventListener('click', () => {
+    if (!_priceTargetId) return;
+    const price = parseFloat(document.getElementById('form-manual-price').value);
+    if (isNaN(price) || price < 0) { showToast('Вкажіть коректну ціну', 'error'); return; }
+    setManualPrice(_priceTargetId, price);
+    closeModal('modal-price');
+    showToast('Ціну встановлено', 'success');
+  });
+
+  // Reset auto price
+  document.getElementById('btn-reset-auto-price').addEventListener('click', () => {
+    if (!_priceTargetId) return;
+    resetAutoPrice(_priceTargetId);
+    closeModal('modal-price');
+    showToast('Автоматичну ціну відновлено', 'success');
+  });
+
+  // Operations search/filter
+  document.getElementById('ops-search').addEventListener('input', renderOperations);
+  document.getElementById('ops-filter').addEventListener('change', renderOperations);
+  document.getElementById('ops-type-filter')?.addEventListener('change', renderOperations);
+
+  // Sell modal events
+  document.getElementById('sell-asset-select')?.addEventListener('change', (e) => {
+    const a = state.assets.find(x => x.id === e.target.value);
+    document.getElementById('sell-price').value = a ? a.currentPrice : '';
+    document.getElementById('sell-quantity').value = '';
+    document.getElementById('sell-total').value = '';
+    updateSellPreview();
+  });
+
+  document.getElementById('btn-sell-max')?.addEventListener('click', () => {
+    const selVal = document.getElementById('sell-asset-select').value;
+    const a = state.assets.find(x => x.id === selVal);
+    if (!a) return;
+    document.getElementById('sell-quantity').value = a.quantity;
+    const p = parseFloat(document.getElementById('sell-price').value);
+    if (!isNaN(p)) {
+      document.getElementById('sell-total').value = (a.quantity * p).toFixed(2);
+    }
+    updateSellPreview();
+  });
+
+  document.getElementById('btn-confirm-sell')?.addEventListener('click', () => {
+    const selVal = document.getElementById('sell-asset-select').value;
+    const isCustom = selVal === '__custom__';
+    const name = isCustom ? document.getElementById('sell-custom-name').value.trim() : '';
+    const category = isCustom ? document.getElementById('sell-custom-category').value : '';
+    const quantity = parseFloat(document.getElementById('sell-quantity').value);
+    const price = parseFloat(document.getElementById('sell-price').value);
+    const total = parseFloat(document.getElementById('sell-total').value) || (quantity * price);
+    const note = document.getElementById('sell-note').value.trim();
+
+    if (isCustom && !name) { showToast('Вкажіть назву активу', 'error'); return; }
+    if (isNaN(quantity) || quantity <= 0) { showToast('Вкажіть коректну кількість', 'error'); return; }
+    if (isNaN(price) || price <= 0) { showToast('Вкажіть коректну ціну', 'error'); return; }
+
+    const ok = sellAsset({
+      assetId: isCustom ? '' : selVal,
+      name,
+      category,
+      quantity,
+      price,
+      total,
+      note
+    });
+    if (ok) {
+      closeModal('modal-sell');
+      showToast('Продаж зафіксовано', 'success');
+    }
+  });
+
+  // Edit operation modal save
+  document.getElementById('btn-save-operation')?.addEventListener('click', () => {
+    const id = document.getElementById('edit-op-id').value;
+    const op = state.operations.find(o => o.id === id);
+    if (!op) return;
+    const type = document.getElementById('edit-op-type').value;
+    const category = document.getElementById('edit-op-category').value;
+    const assetName = document.getElementById('edit-op-name').value.trim();
+    const quantity = parseFloat(document.getElementById('edit-op-qty').value);
+    const price = parseFloat(document.getElementById('edit-op-price').value);
+    const total = parseFloat(document.getElementById('edit-op-total').value) || (quantity * price);
+    const dateStr = document.getElementById('edit-op-date').value;
+    const note = document.getElementById('edit-op-note').value.trim();
+
+    if (!assetName) { showToast('Вкажіть назву активу', 'error'); return; }
+    if (isNaN(quantity) || quantity <= 0) { showToast('Вкажіть коректну кількість', 'error'); return; }
+    if (isNaN(price) || price < 0) { showToast('Вкажіть коректну ціну', 'error'); return; }
+
+    op.type = type;
+    op.category = category;
+    op.assetName = assetName;
+    op.quantity = quantity;
+    op.price = price;
+    op.total = total;
+    op.note = note;
+    if (dateStr) {
+      const ts = new Date(dateStr).getTime();
+      if (!isNaN(ts)) op.date = ts;
+    }
+    if (type !== 'sell') {
+      op.realizedPnl = null;
+      op.costBasis = null;
+    } else if (op.costBasis !== null && op.costBasis !== undefined && !isNaN(op.costBasis)) {
+      op.realizedPnl = total - Number(op.costBasis);
+    }
+
+    saveState();
+    renderOperations();
+    renderAnalytics();
+    closeModal('modal-operation');
+    showToast('Операцію оновлено', 'success');
+  });
+
+  // Notes auto-save
+  document.getElementById('analytics-notes').addEventListener('input', (e) => {
+    state.notes = e.target.value;
+    saveState();
+  });
+
+  // Finnhub API key save
+  const btnFinnhub = document.getElementById('btn-save-finnhub');
+  if (btnFinnhub) {
+    btnFinnhub.addEventListener('click', () => {
+      state.settings.finnhubKey = (document.getElementById('settings-finnhub-key').value || '').trim();
+      saveState();
+      showToast('API ключ збережено', 'success');
+      fetchPrices(true);
+    });
+  }
+
+  // Time & refresh settings
+  const riEl = document.getElementById('settings-refresh-interval');
+  if (riEl) {
+    riEl.addEventListener('change', (e) => {
+      state.settings.refreshIntervalSec = parseInt(e.target.value, 10);
+      saveState();
+      restartLivePolling();
+      showToast('Інтервал оновлення збережено', 'success');
+    });
+  }
+  const tfEl = document.getElementById('settings-time-format');
+  if (tfEl) {
+    tfEl.addEventListener('change', (e) => {
+      state.settings.timeFormat = e.target.value;
+      saveState();
+      renderOperations();
+      updateLiveStatus(navigator.onLine ? 'online' : 'offline');
+      showToast('Формат часу збережено', 'success');
+    });
+  }
+  const tzEl = document.getElementById('settings-timezone');
+  if (tzEl) {
+    tzEl.addEventListener('change', (e) => {
+      state.settings.timezone = e.target.value;
+      saveState();
+      renderOperations();
+      updateLiveStatus(navigator.onLine ? 'online' : 'offline');
+      showToast('Часовий пояс збережено', 'success');
+    });
+  }
+
+  // Online / Offline status
+  window.addEventListener('online', () => {
+    updateLiveStatus('online');
+    connectLiveStreams();
+    fetchPrices(false);
+  });
+  window.addEventListener('offline', () => {
+    updateLiveStatus('offline');
+    if (_ws) { try { _ws.close(); } catch(e) {} _ws = null; }
+  });
+
+  // Close modals on overlay click
+  document.querySelectorAll('.modal-overlay').forEach(overlay => {
+    overlay.addEventListener('click', (e) => {
+      if (e.target === overlay) closeModal(overlay.id);
+    });
+  });
+
+  // Close modals on Escape
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      document.querySelectorAll('.modal-overlay.active').forEach(m => closeModal(m.id));
+    }
+  });
+
+  // Auto-save on page unload
+  window.addEventListener('beforeunload', () => saveState());
+
+  // Auto-save periodically (every 30s)
+  setInterval(() => saveState(), 30000);
+
+  // Form auto-calc
+  setupFormCalc();
+}
+
+// ============= PWA REGISTRATION =============
+function registerSW() {
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(err => {
+      console.warn('SW registration failed:', err);
+    });
+  }
+}
+
+function restartLivePolling() {
+  if (_livePollTimer) { clearInterval(_livePollTimer); _livePollTimer = null; }
+  const sec = state.settings.refreshIntervalSec !== undefined ? Number(state.settings.refreshIntervalSec) : 30;
+  if (sec > 0) {
+    _livePollTimer = setInterval(() => {
+      if (state.assets.length > 0 && navigator.onLine) {
+        fetchPrices(false);
+      }
+    }, sec * 1000);
+  }
+}
+
+// ============= INITIALIZATION =============
+async function init() {
+  try { await openDB(); } catch(e) { console.warn('IndexedDB unavailable:', e); }
+  await loadState();
+  setupEvents();
+  renderAll();
+  registerSW();
+
+  // Start real-time streams and initial price fetch
+  connectLiveStreams();
+  if (state.assets.length > 0) {
+    fetchPrices(false);
+  }
+
+  restartLivePolling();
+}
+
+// Run
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', init);
+} else {
+  init();
+}
+
+// Expose for inline onclick handlers
+window.fetchPrices = fetchPrices;
+
+})();
+</script>
+</body>
+</html>
