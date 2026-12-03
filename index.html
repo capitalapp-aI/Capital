@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover">
 <meta name="theme-color" content="#09090b">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="description" content="Інвестиційний термінал для обліку криптовалют, акцій, дорогоцінних металів та інших активів">
 <title>CAPITAL — Інвестиційний термінал</title>
 <link rel="manifest" href="manifest.json">
@@ -77,14 +77,17 @@ a:hover{color:var(--text)}
 /* ===== BOTTOM NAV (MOBILE) ===== */
 .bottom-nav{
   display:none;position:fixed;bottom:0;left:0;right:0;
-  height:var(--bottom-h);background:var(--bg-panel);
+  height:calc(var(--bottom-h) + env(safe-area-inset-bottom));
+  background:var(--bg-panel);
   border-top:1px solid var(--border);
   justify-content:space-around;align-items:center;
-  z-index:100;padding-bottom:env(safe-area-inset-bottom);
+  z-index:100;padding:4px 4px env(safe-area-inset-bottom);
+  box-sizing:border-box;
 }
 .bottom-nav .nav-item{
-  flex-direction:column;gap:4px;padding:6px 4px;font-size:10px;
+  flex-direction:column;gap:3px;padding:6px 4px;font-size:10px;
   min-width:0;flex:1;justify-content:center;align-items:center;border-radius:var(--radius-sm);
+  height:100%;
 }
 .bottom-nav .nav-item svg{width:21px;height:21px}
 .bottom-nav .nav-item span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:64px}
@@ -529,7 +532,12 @@ textarea.form-control{resize:vertical;min-height:60px}
 @media(max-width:768px){
   .sidebar{display:none}
   .bottom-nav{display:flex}
-  .main{margin-left:0;padding:16px 14px calc(var(--bottom-h) + 16px + env(safe-area-inset-bottom))}
+  .main{
+    margin-left:0;
+    padding:calc(14px + env(safe-area-inset-top)) 14px calc(var(--bottom-h) + 22px + env(safe-area-inset-bottom));
+  }
+  .form-row-3{grid-template-columns:1fr 1fr!important}
+  .form-row-3 .form-group:last-child{grid-column:1 / -1}
   .kpi-row{grid-template-columns:1fr}
   .kpi-value{font-size:24px}
   .ops-stats-grid{grid-template-columns:1fr 1fr}
@@ -664,8 +672,17 @@ textarea.form-control{resize:vertical;min-height:60px}
       </div>
       <div class="combined-pane pnl-pane">
         <div class="pnl-chart-head">
-          <h3>Динаміка прибутковості (P&L)</h3>
-          <div class="pnl-period-tabs" id="pnl-period-tabs" role="tablist">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <h3>Динаміка прибутковості (P&L)</h3>
+            <div class="pnl-period-tabs" id="pnl-mode-tabs" role="tablist">
+              <button type="button" class="pnl-period-btn active" data-mode="bar">Стовпці</button>
+              <button type="button" class="pnl-period-btn" data-mode="line">Лінія</button>
+            </div>
+          </div>
+          <div class="pnl-period-tabs" id="pnl-period-tabs" role="tablist" style="flex-wrap:wrap">
+            <button type="button" class="pnl-period-btn" data-period="5m">5m</button>
+            <button type="button" class="pnl-period-btn" data-period="15m">15m</button>
+            <button type="button" class="pnl-period-btn" data-period="1H">1H</button>
             <button type="button" class="pnl-period-btn active" data-period="1D">1D</button>
             <button type="button" class="pnl-period-btn" data-period="1W">1W</button>
             <button type="button" class="pnl-period-btn" data-period="1M">1M</button>
@@ -820,7 +837,7 @@ textarea.form-control{resize:vertical;min-height:60px}
           <span id="sync-status-text">Локально</span>
         </span>
       </div>
-      <p style="font-size:13px;color:var(--text-sec);margin-bottom:12px">Увійдіть за Email, щоб синхронізувати портфель між ноутбуком, iPhone та Android без втрати локальних даних.</p>
+      <p style="font-size:13px;color:var(--text-sec);margin-bottom:12px">Увійдіть за Email, щоб прив’язати акаунт та синхронізувати портфель між пристроями.</p>
       <div class="auth-bar" id="auth-bar" style="margin-left:0">
         <div id="auth-logged-out" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;width:100%">
           <input type="email" class="auth-input" id="auth-email-input" placeholder="Email для синхронізації…" autocomplete="email" style="flex:1;min-width:200px;max-width:340px;height:36px">
@@ -837,6 +854,14 @@ textarea.form-control{resize:vertical;min-height:60px}
             <span class="auth-user-email" id="auth-user-email"></span>
           </div>
           <button type="button" class="btn btn-secondary btn-sm" id="btn-auth-logout">Вийти</button>
+        </div>
+      </div>
+      <div id="supabase-setup-box" style="display:none;margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
+        <p style="font-size:12px;color:var(--text-sec);margin-bottom:8px">Для хмарної синхронізації між пристроями вставте ключі з вашого проєкту Supabase (Project Settings → API):</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <input type="url" class="auth-input" id="sb-url-input" placeholder="https://xxxx.supabase.co" style="flex:1;min-width:200px;height:34px">
+          <input type="text" class="auth-input" id="sb-key-input" placeholder="Anon Public Key" style="flex:1;min-width:200px;height:34px">
+          <button type="button" class="btn btn-primary btn-sm" id="btn-save-sb-config">Підключити</button>
         </div>
       </div>
     </div>
@@ -911,7 +936,12 @@ textarea.form-control{resize:vertical;min-height:60px}
       <input type="hidden" id="form-asset-mode" value="add">
       <div class="form-group">
         <label class="form-label">Назва активу *</label>
-        <input class="form-control" id="form-name" type="text" placeholder="Bitcoin, Apple, Золото…" required>
+        <input class="form-control" id="form-name" type="text" placeholder="Bitcoin, Apple, 0x… (контракт) або ISIN…" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Тікер / Контракт / ISIN <span style="color:var(--text-muted);font-weight:400">(необов'язково — автопошук)</span></label>
+        <input class="form-control" id="form-contract" type="text" placeholder="Напр. AAPL, SXR8.DE, FRHC або 0x…">
+        <div class="form-hint" id="form-lookup-status">Введіть назву, тікер або адресу контракту для автопошуку ціни</div>
       </div>
       <div class="form-group">
         <label class="form-label">Категорія *</label>
@@ -922,7 +952,7 @@ textarea.form-control{resize:vertical;min-height:60px}
           <option value="other">Інше</option>
         </select>
       </div>
-      <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
+      <div class="form-row form-row-3" style="grid-template-columns:1fr 1fr 1fr;align-items:start">
         <div class="form-group">
           <label class="form-label">Кількість *</label>
           <input class="form-control tabular" id="form-quantity" type="number" step="any" min="0" placeholder="0.00">
@@ -1018,7 +1048,7 @@ textarea.form-control{resize:vertical;min-height:60px}
         </div>
       </div>
       <div id="sell-available-info" style="font-size:12px;color:var(--cyan);margin-bottom:14px;display:none"></div>
-      <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
+      <div class="form-row form-row-3" style="grid-template-columns:1fr 1fr 1fr;align-items:start">
         <div class="form-group">
           <label class="form-label" style="display:flex;justify-content:space-between;align-items:center">
             <span>Кількість *</span>
@@ -1081,7 +1111,7 @@ textarea.form-control{resize:vertical;min-height:60px}
         <label class="form-label">Назва активу *</label>
         <input class="form-control" id="edit-op-name" type="text" required>
       </div>
-      <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
+      <div class="form-row form-row-3" style="grid-template-columns:1fr 1fr 1fr;align-items:start">
         <div class="form-group">
           <label class="form-label">Кількість *</label>
           <input class="form-control tabular" id="edit-op-qty" type="number" step="any" min="0">
@@ -1143,6 +1173,23 @@ textarea.form-control{resize:vertical;min-height:60px}
       <div class="expanded-chart-wrap" id="expanded-chart-wrap">
         <canvas id="expanded-chart-canvas"></canvas>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== ASSET HISTORY MODAL ===== -->
+<div class="modal-overlay" id="modal-asset-history">
+  <div class="modal" style="max-width:560px">
+    <div class="modal-header">
+      <div class="modal-title" id="asset-history-title">Історія активу</div>
+      <button class="modal-close" onclick="closeModal('modal-asset-history')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div id="asset-history-summary" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px"></div>
+      <div id="asset-history-list" style="max-height:52dvh;overflow-y:auto"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-asset-history')">Закрити</button>
     </div>
   </div>
 </div>
@@ -1417,14 +1464,28 @@ let _sbUser = null;
 let _pendingOtpEmail = '';
 let _syncingNow = false;
 
+function getSupabaseCreds() {
+  let url = SUPABASE_URL;
+  let key = SUPABASE_ANON_KEY;
+  try {
+    const saved = JSON.parse(localStorage.getItem('capital_sb_config') || 'null');
+    if (saved && saved.url && saved.key) {
+      url = saved.url;
+      key = saved.key;
+    }
+  } catch (e) {}
+  return { url, key };
+}
+
 function isSupabaseConfigured() {
+  const { url, key } = getSupabaseCreds();
   return Boolean(
     window.supabase &&
     typeof window.supabase.createClient === 'function' &&
-    SUPABASE_URL &&
-    SUPABASE_ANON_KEY &&
-    !SUPABASE_URL.includes('YOUR_PROJECT_ID') &&
-    !SUPABASE_ANON_KEY.includes('YOUR_SUPABASE_ANON_KEY')
+    url &&
+    key &&
+    !url.includes('YOUR_PROJECT_ID') &&
+    !key.includes('YOUR_SUPABASE_ANON_KEY')
   );
 }
 
@@ -1454,14 +1515,22 @@ function updateAuthUI(user) {
   const otpStepEl = document.getElementById('auth-otp-step');
   const loggedInEl = document.getElementById('auth-logged-in');
   const emailSpan = document.getElementById('auth-user-email');
+  const setupBox = document.getElementById('supabase-setup-box');
   if (!loggedOutEl || !otpStepEl || !loggedInEl) return;
 
   if (_sbUser) {
     loggedOutEl.style.display = 'none';
     otpStepEl.style.display = 'none';
     loggedInEl.style.display = 'flex';
+    if (setupBox) setupBox.style.display = 'none';
     if (emailSpan) emailSpan.textContent = _sbUser.email || 'Користувач';
     if (!navigator.onLine) setSyncStatus('offline');
+  } else if (state.settings.linkedEmail && !isSupabaseConfigured()) {
+    loggedOutEl.style.display = 'none';
+    otpStepEl.style.display = 'none';
+    loggedInEl.style.display = 'flex';
+    if (emailSpan) emailSpan.textContent = state.settings.linkedEmail;
+    setSyncStatus('local', 'Прив’язано локально');
   } else {
     loggedInEl.style.display = 'none';
     if (!_pendingOtpEmail) {
@@ -1628,11 +1697,12 @@ async function syncPortfolioOnLogin(user) {
 
 async function initSupabase() {
   if (!isSupabaseConfigured()) {
-    setSyncStatus(navigator.onLine ? 'local' : 'offline');
+    updateAuthUI(null);
     return;
   }
   try {
-    _sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+    const { url, key } = getSupabaseCreds();
+    _sb = window.supabase.createClient(url, key, {
       auth: {
         persistSession: true,
         autoRefreshToken: true,
@@ -1673,7 +1743,12 @@ async function handleAuthLogin() {
     return;
   }
   if (!_sb) {
-    showToast('Вставте SUPABASE_URL та SUPABASE_ANON_KEY у код', 'error');
+    state.settings.linkedEmail = email;
+    saveState(true);
+    updateAuthUI(null);
+    const setupBox = document.getElementById('supabase-setup-box');
+    if (setupBox) setupBox.style.display = 'block';
+    showToast('Email прив’язано локально. Для хмари додайте ключі Supabase нижче', 'success');
     return;
   }
   const btn = document.getElementById('btn-auth-login');
@@ -1723,7 +1798,15 @@ async function handleAuthVerifyOtp() {
 }
 
 async function handleAuthLogout() {
-  if (!_sb) return;
+  if (state.settings.linkedEmail) {
+    delete state.settings.linkedEmail;
+    saveState(true);
+  }
+  if (!_sb) {
+    updateAuthUI(null);
+    showToast('Email відв’язано', 'success');
+    return;
+  }
   try {
     await _sb.auth.signOut();
     showToast('Ви вийшли з акаунта', 'success');
@@ -1898,7 +1981,8 @@ function editAsset(id, data) {
   const a = state.assets.find(x => x.id === id);
   if (!a) return;
   a.name = data.name.trim();
-  a.ticker = (data.ticker || '').trim().toUpperCase();
+  a.ticker = (data.ticker || '').trim().toUpperCase() || a.ticker || NAME_TO_TICKER[a.name.toLowerCase()] || '';
+  if (data.contract !== undefined) a.contract = (data.contract || '').trim();
   a.category = data.category;
   a.quantity = Number(data.quantity);
   a.avgPrice = Number(data.price);
@@ -2114,11 +2198,63 @@ function connectLiveStreams() {
   }
 }
 
-async function fetchStockPrice(symbol) {
+async function searchYahooSymbol(query) {
+  const q = (query || '').trim();
+  if (!q || !navigator.onLine) return null;
+  const searchUrl = `https://query1.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(q)}&quotesCount=5&newsCount=0`;
+  const urls = [
+    `https://corsproxy.io/?url=${encodeURIComponent(searchUrl)}`,
+    `https://api.allorigins.win/raw?url=${encodeURIComponent(searchUrl)}`
+  ];
+  for (const u of urls) {
+    try {
+      const r = await fetch(u);
+      if (!r.ok) continue;
+      const d = await r.json();
+      const quotes = d?.quotes;
+      if (Array.isArray(quotes) && quotes.length > 0) {
+        const best = quotes.find(x => x.quoteType === 'EQUITY' || x.quoteType === 'ETF') || quotes[0];
+        if (best && best.symbol) {
+          return { symbol: best.symbol, name: best.shortname || best.longname || best.symbol };
+        }
+      }
+    } catch (e) {}
+  }
+  return null;
+}
+
+async function fetchDexScreenerToken(address) {
+  const addr = (address || '').trim();
+  if (!addr || !navigator.onLine) return null;
+  try {
+    const r = await fetch(`https://api.dexscreener.com/latest/dex/tokens/${encodeURIComponent(addr)}`);
+    if (!r.ok) return null;
+    const d = await r.json();
+    const pairs = Array.isArray(d?.pairs) ? d.pairs : [];
+    if (pairs.length === 0) return null;
+    // Pick pair with highest USD liquidity
+    const best = pairs.sort((a, b) => (Number(b.liquidity?.usd || 0) - Number(a.liquidity?.usd || 0)))[0];
+    const price = parseFloat(best?.priceUsd);
+    if (!best || isNaN(price) || price <= 0) return null;
+    return {
+      symbol: (best.baseToken?.symbol || '').toUpperCase(),
+      name: best.baseToken?.name || best.baseToken?.symbol || addr.slice(0, 8),
+      price,
+      contract: best.baseToken?.address || addr
+    };
+  } catch (e) {
+    return null;
+  }
+}
+
+async function fetchStockPrice(symbol, assetObj = null) {
+  const rawSym = (symbol || '').trim();
+  if (!rawSym) return null;
+
   const finnhubKey = (state.settings.finnhubKey || '').trim();
   if (finnhubKey) {
     try {
-      const r = await fetch(`https://finnhub.io/api/v1/quote?symbol=${encodeURIComponent(symbol)}&token=${encodeURIComponent(finnhubKey)}`);
+      const r = await fetch(`https://finnhub.io/api/v1/quote?symbol=${encodeURIComponent(rawSym)}&token=${encodeURIComponent(finnhubKey)}`);
       if (r.ok) {
         const d = await r.json();
         if (d && d.c > 0) return d.c;
@@ -2129,7 +2265,7 @@ async function fetchStockPrice(symbol) {
   // Local server proxy (when running on localhost / 127.0.0.1)
   if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') {
     try {
-      const r = await fetch(`/api/stock?symbol=${encodeURIComponent(symbol)}`);
+      const r = await fetch(`/api/stock?symbol=${encodeURIComponent(rawSym)}`);
       if (r.ok) {
         const d = await r.json();
         if (typeof d.price === 'number' && d.price > 0) return d.price;
@@ -2137,9 +2273,39 @@ async function fetchStockPrice(symbol) {
     } catch(e) {}
   }
 
-  // CNBC public quote endpoint (CORS-friendly)
+  // Resolve company name / ISIN / Freedom24 query to market ticker if needed
+  let querySym = rawSym;
+  if (rawSym.includes(' ') || /^[A-Z]{2}[A-Z0-9]{9}[0-9]$/.test(rawSym)) {
+    const found = await searchYahooSymbol(rawSym);
+    if (found && found.symbol) {
+      querySym = found.symbol;
+      if (assetObj && !assetObj.ticker) assetObj.ticker = found.symbol;
+    }
+  }
+
+  // Yahoo Finance chart API via CORS proxies + direct
+  const yahooUrl1 = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(querySym)}?interval=1d&range=5d`;
+  const yahooUrl2 = `https://query2.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(querySym)}?interval=1d&range=5d`;
+  const urls = [
+    `https://corsproxy.io/?url=${encodeURIComponent(yahooUrl1)}`,
+    `https://api.allorigins.win/raw?url=${encodeURIComponent(yahooUrl1)}`,
+    `https://corsproxy.io/?url=${encodeURIComponent(yahooUrl2)}`,
+    yahooUrl1
+  ];
+  for (const u of urls) {
+    try {
+      const r = await fetch(u);
+      if (!r.ok) continue;
+      const d = await r.json();
+      const meta = d?.chart?.result?.[0]?.meta;
+      const price = meta?.regularMarketPrice || meta?.previousClose;
+      if (typeof price === 'number' && price > 0) return price;
+    } catch(e) {}
+  }
+
+  // CNBC public quote endpoint
   try {
-    const cnbcSym = symbol.replace('-', '.');
+    const cnbcSym = querySym.replace('-', '.');
     const r = await fetch(`https://quote.cnbc.com/quote-html-webservice/restQuote/symbolType/symbol?symbols=${encodeURIComponent(cnbcSym)}&requestMethod=itv&noform=1&partnerId=2&fund=1&exthrs=1&output=json&events=1`);
     if (r.ok) {
       const d = await r.json();
@@ -2149,20 +2315,13 @@ async function fetchStockPrice(symbol) {
     }
   } catch(e) {}
 
-  // Fallback via Yahoo Finance chart API (direct or CORS proxy)
-  const yahooUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?interval=1m&range=1d`;
-  const urls = [
-    yahooUrl,
-    `https://api.allorigins.win/raw?url=${encodeURIComponent(yahooUrl)}`
-  ];
-  for (const u of urls) {
-    try {
-      const r = await fetch(u);
-      if (!r.ok) continue;
-      const d = await r.json();
-      const price = d?.chart?.result?.[0]?.meta?.regularMarketPrice;
-      if (typeof price === 'number' && price > 0) return price;
-    } catch(e) {}
+  // Last-chance: try Yahoo search if direct ticker failed (e.g. EU/Freedom24 suffix)
+  if (querySym === rawSym) {
+    const found = await searchYahooSymbol(rawSym);
+    if (found && found.symbol && found.symbol !== rawSym) {
+      if (assetObj) assetObj.ticker = found.symbol;
+      return fetchStockPrice(found.symbol, null);
+    }
   }
   return null;
 }
@@ -2228,6 +2387,16 @@ async function fetchPrices(showNotification = true) {
           stillUnresolved.push(...unresolvedCrypto);
         }
 
+        // DexScreener for tokens added by contract address
+        const contractAssets = stillUnresolved.filter(a => a.contract);
+        for (const a of contractAssets) {
+          const tok = await fetchDexScreenerToken(a.contract);
+          if (tok && tok.price > 0) {
+            applyPriceUpdate(a, tok.price, changes);
+            updatedCount++;
+          }
+        }
+
         // CoinGecko for coins not on Binance
         if (stillUnresolved.length > 0) {
           const idSet = new Set();
@@ -2281,14 +2450,13 @@ async function fetchPrices(showNotification = true) {
     // 3. Stocks
     const stockAssets = autoAssets.filter(a => a.category === 'stocks');
     if (stockAssets.length > 0) {
-      const stockSyms = [...new Set(stockAssets.map(a => resolveSymbol(a)).filter(Boolean))];
-      await Promise.all(stockSyms.map(async sSym => {
-        const p = await fetchStockPrice(sSym);
+      await Promise.all(stockAssets.map(async a => {
+        const sSym = resolveSymbol(a);
+        if (!sSym) return;
+        const p = await fetchStockPrice(sSym, a);
         if (p > 0) {
-          stockAssets.filter(a => resolveSymbol(a) === sSym).forEach(a => {
-            applyPriceUpdate(a, p, changes);
-            updatedCount++;
-          });
+          applyPriceUpdate(a, p, changes);
+          updatedCount++;
         }
       }));
     }
@@ -2491,16 +2659,23 @@ function renderPieChart(portfolio) {
     .map((s, idx) => ({ ...s, color: getAssetColor(idx) }));
 
   if (segments.length === 0) {
-    ctx.fillStyle = '#1e2d48';
+    ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+    ctx.lineWidth = 2;
+    ctx.fillStyle = '#141926';
     ctx.beginPath();
     ctx.arc(center, center, radius, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#141926';
+    ctx.stroke();
+
+    ctx.fillStyle = '#1b2234';
     ctx.beginPath();
     ctx.arc(center, center, innerR, 0, Math.PI * 2);
     ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+    ctx.stroke();
+
     ctx.fillStyle = '#71717a';
-    ctx.font = '13px system-ui, sans-serif';
+    ctx.font = '600 13px system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText('Немає даних', center, center);
@@ -2514,25 +2689,42 @@ function renderPieChart(portfolio) {
 
   segments.forEach(seg => {
     const sliceAngle = (seg.value / total) * Math.PI * 2;
+    const midAngle = startAngle + sliceAngle / 2;
+    const gx = center + Math.cos(midAngle) * (radius * 0.5);
+    const gy = center + Math.sin(midAngle) * (radius * 0.5);
+    const grad = ctx.createRadialGradient(gx, gy, innerR * 0.3, center, center, radius);
+    grad.addColorStop(0, seg.color);
+    grad.addColorStop(1, seg.color + 'dd');
+
     ctx.beginPath();
     ctx.moveTo(center, center);
     ctx.arc(center, center, radius, startAngle, startAngle + sliceAngle);
     ctx.closePath();
-    ctx.fillStyle = seg.color;
+    ctx.fillStyle = grad;
     ctx.fill();
-    ctx.strokeStyle = '#141926';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#1b2234';
+    ctx.lineWidth = 2.5;
     ctx.stroke();
     seg._startAngle = startAngle;
     seg._sliceAngle = sliceAngle;
     startAngle += sliceAngle;
   });
 
-  // Inner circle (donut)
+  // Outer subtle ring highlight
+  ctx.beginPath();
+  ctx.arc(center, center, radius - 0.5, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  // Inner circle (donut) with subtle depth
   ctx.beginPath();
   ctx.arc(center, center, innerR, 0, Math.PI * 2);
   ctx.fillStyle = '#141926';
   ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.10)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
 
   // Labels on each slice (coin name + % share)
   const labelR = (radius + innerR) / 2;
@@ -2546,7 +2738,7 @@ function renderPieChart(portfolio) {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.lineWidth = 3;
-    ctx.strokeStyle = 'rgba(0,0,0,0.68)';
+    ctx.strokeStyle = 'rgba(10,14,22,0.78)';
     ctx.fillStyle = '#ffffff';
 
     ctx.font = '700 11px system-ui, sans-serif';
@@ -2560,11 +2752,15 @@ function renderPieChart(portfolio) {
   });
 
   // Center text
-  ctx.fillStyle = '#f4f4f5';
-  ctx.font = 'bold 16px system-ui, sans-serif';
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = '600 9px system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('$' + fmtCompact(total), center, center);
+  ctx.fillText('ПОРТФЕЛЬ', center, center - 12);
+
+  ctx.fillStyle = '#f8fafc';
+  ctx.font = '800 17px system-ui, sans-serif';
+  ctx.fillText('$' + fmtCompact(total), center, center + 6);
 
   // Legend
   const legendEl = document.getElementById('chart-legend');
@@ -2603,22 +2799,26 @@ function updateSectionKpis(prefix, filterFn) {
   pctEl.className = 'kpi-sub tabular ' + pnlClass;
 }
 
-// ============= P&L BAR CHART WIDGET (REAL P&L ONLY) =============
+// ============= P&L BAR & SMOOTH LINE CHART WIDGET (REAL P&L ONLY) =============
 let _pnlPeriod = '1D';
+let _pnlChartMode = 'bar'; // 'bar' | 'line'
 let _pnlBarsData = [];
 let _selectedPnlBarIdx = null;
 
 const PNL_PERIOD_CONFIG = {
-  '1D': { ms: 24 * 3600 * 1000, buckets: 12, label: 'День (1D)' },
-  '1W': { ms: 7 * 24 * 3600 * 1000, buckets: 7, label: 'Тиждень (1W)' },
-  '1M': { ms: 30 * 24 * 3600 * 1000, buckets: 10, label: 'Місяць (1M)' },
-  '1Y': { ms: 365 * 24 * 3600 * 1000, buckets: 12, label: 'Рік (1Y)' }
+  '5m':  { ms: 5 * 60 * 1000, buckets: 10, label: '5 хв' },
+  '15m': { ms: 15 * 60 * 1000, buckets: 12, label: '15 хв' },
+  '1H':  { ms: 60 * 60 * 1000, buckets: 12, label: '1 год' },
+  '1D':  { ms: 24 * 3600 * 1000, buckets: 12, label: '1 день' },
+  '1W':  { ms: 7 * 24 * 3600 * 1000, buckets: 7, label: '1 тиждень' },
+  '1M':  { ms: 30 * 24 * 3600 * 1000, buckets: 10, label: '1 місяць' },
+  '1Y':  { ms: 365 * 24 * 3600 * 1000, buckets: 12, label: '1 рік' }
 };
 
 function formatBarTime(ts, period) {
   if (!ts) return '';
   const d = new Date(ts);
-  if (period === '1D') {
+  if (period === '5m' || period === '15m' || period === '1H' || period === '1D') {
     return d.toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' });
   }
   if (period === '1Y') {
@@ -2684,19 +2884,57 @@ function drawPnlBarChartSVG() {
 
   let html = `<line x1="${padX}" y1="${zeroY}" x2="${w - padX}" y2="${zeroY}" stroke="rgba(255,255,255,0.14)" stroke-width="1" stroke-dasharray="3 3"/>`;
 
-  _pnlBarsData.forEach((b, i) => {
-    if (Math.abs(b.diff) <= 0.0001) return;
-    const ratio = Math.min(1, Math.abs(b.diff) / maxAbs);
-    const barH = Math.max(4, ratio * availH);
-    const x = padX + i * slotW + (slotW - barW) / 2;
-    const isPos = b.diff >= 0;
-    const y = isPos ? (zeroY - barH) : zeroY;
-    const fill = isPos ? '#10b981' : '#f43f5e';
-    const isSelected = _selectedPnlBarIdx === i;
-    const stroke = isSelected ? '#ffffff' : 'none';
-    const strokeW = isSelected ? '1.5' : '0';
-    html += `<rect class="pnl-bar-rect" data-bar-idx="${i}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${barH.toFixed(1)}" rx="2.5" fill="${fill}" stroke="${stroke}" stroke-width="${strokeW}"/>`;
-  });
+  if (_pnlChartMode === 'line') {
+    // Cumulative smooth curve of real P&L
+    let cum = 0;
+    const cumVals = _pnlBarsData.map(b => { cum += b.diff; return cum; });
+    const lineMax = Math.max(...cumVals.map(v => Math.abs(v)), 0.01);
+    const pts = cumVals.map((v, i) => {
+      const x = padX + (i / Math.max(1, cumVals.length - 1)) * (w - padX * 2);
+      const y = zeroY - (v / lineMax) * availH;
+      return { x, y, v, i };
+    });
+    const net = cumVals[cumVals.length - 1] || 0;
+    const strokeCol = net >= 0 ? '#10b981' : '#f43f5e';
+
+    let pathD = `M ${pts[0].x.toFixed(1)},${pts[0].y.toFixed(1)}`;
+    for (let i = 1; i < pts.length; i++) {
+      const prev = pts[i - 1];
+      const cur = pts[i];
+      const cx = ((prev.x + cur.x) / 2).toFixed(1);
+      pathD += ` C ${cx},${prev.y.toFixed(1)} ${cx},${cur.y.toFixed(1)} ${cur.x.toFixed(1)},${cur.y.toFixed(1)}`;
+    }
+    const areaD = `${pathD} L ${pts[pts.length - 1].x.toFixed(1)},${zeroY} L ${pts[0].x.toFixed(1)},${zeroY} Z`;
+
+    html += `
+      <defs>
+        <linearGradient id="pnl-line-grad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="${strokeCol}" stop-opacity="0.32"/>
+          <stop offset="100%" stop-color="${strokeCol}" stop-opacity="0.02"/>
+        </linearGradient>
+      </defs>
+      <path d="${areaD}" fill="url(#pnl-line-grad)"/>
+      <path d="${pathD}" fill="none" stroke="${strokeCol}" stroke-width="2.4" stroke-linecap="round"/>
+    `;
+    pts.forEach(p => {
+      const isSel = _selectedPnlBarIdx === p.i;
+      html += `<circle class="pnl-bar-rect" data-bar-idx="${p.i}" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${isSel ? 5 : 3.2}" fill="${p.v >= 0 ? '#10b981' : '#f43f5e'}" stroke="${isSel ? '#ffffff' : '#0e121b'}" stroke-width="1.5"/>`;
+    });
+  } else {
+    _pnlBarsData.forEach((b, i) => {
+      if (Math.abs(b.diff) <= 0.0001) return;
+      const ratio = Math.min(1, Math.abs(b.diff) / maxAbs);
+      const barH = Math.max(4, ratio * availH);
+      const x = padX + i * slotW + (slotW - barW) / 2;
+      const isPos = b.diff >= 0;
+      const y = isPos ? (zeroY - barH) : zeroY;
+      const fill = isPos ? '#10b981' : '#f43f5e';
+      const isSelected = _selectedPnlBarIdx === i;
+      const stroke = isSelected ? '#ffffff' : 'none';
+      const strokeW = isSelected ? '1.5' : '0';
+      html += `<rect class="pnl-bar-rect" data-bar-idx="${i}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${barH.toFixed(1)}" rx="2.5" fill="${fill}" stroke="${stroke}" stroke-width="${strokeW}"/>`;
+    });
+  }
 
   svg.innerHTML = html;
   svg.querySelectorAll('.pnl-bar-rect').forEach(rect => {
@@ -2882,6 +3120,41 @@ function updateSparklineLastPoint(a) {
 async function fetchExchangeKlines(a, interval = '15m', limit = 32, endTime = null) {
   const sym = resolveSymbol(a);
   if (!navigator.onLine || a.manualPrice !== null || !sym) return null;
+
+  if (a.category === 'stocks') {
+    if (endTime) return null;
+    const rangeMap = { '15m': '5d', '1h': '1mo', '4h': '3mo', '1d': '1y', '1w': '2y' };
+    const yInterval = interval === '4h' ? '1h' : interval;
+    const yUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?interval=${yInterval}&range=${rangeMap[interval] || '1mo'}`;
+    for (const u of [`https://corsproxy.io/?url=${encodeURIComponent(yUrl)}`, `https://api.allorigins.win/raw?url=${encodeURIComponent(yUrl)}`]) {
+      try {
+        const r = await fetch(u);
+        if (!r.ok) continue;
+        const d = await r.json();
+        const res0 = d?.chart?.result?.[0];
+        const ts = res0?.timestamp || [];
+        const q = res0?.indicators?.quote?.[0];
+        if (!q || ts.length < 2) continue;
+        const out = [];
+        for (let i = 0; i < ts.length; i++) {
+          const c = q.close?.[i];
+          if (typeof c === 'number' && c > 0) {
+            out.push({
+              t: ts[i] * 1000,
+              o: typeof q.open?.[i] === 'number' ? q.open[i] : c,
+              h: typeof q.high?.[i] === 'number' ? q.high[i] : c,
+              l: typeof q.low?.[i] === 'number' ? q.low[i] : c,
+              c,
+              v: q.volume?.[i] || 0
+            });
+          }
+        }
+        if (out.length >= 2) return out.slice(-limit);
+      } catch (e) {}
+    }
+    return null;
+  }
+
   const isCrypto = a.category === 'crypto' && !STABLECOINS.has(sym);
   const isGold = a.category === 'metals' && (sym === 'XAU' || sym === 'GOLD');
   if (!isCrypto && !isGold) return null;
@@ -2932,7 +3205,8 @@ async function fetchExchangeKlines(a, interval = '15m', limit = 32, endTime = nu
 
 async function fetchAssetSparkline(a) {
   const sym = resolveSymbol(a);
-  const cacheKey = `${a.category}:${sym || a.id}`;
+  const tf = a.chartTf || '15m';
+  const cacheKey = `${a.category}:${sym || a.id}:${tf}`;
   const cached = _sparkCache[cacheKey];
   const now = Date.now();
 
@@ -2941,8 +3215,8 @@ async function fetchAssetSparkline(a) {
     if (now - cached.ts < SPARK_TTL_MS || !navigator.onLine) return;
   }
 
-  let candles = await fetchExchangeKlines(a, '15m', 32);
-  let label = 'LIVE • 15m';
+  let candles = await fetchExchangeKlines(a, tf, 32);
+  let label = `LIVE • ${tf.toUpperCase()}`;
 
   if (!candles || candles.length < 2) {
     if (cached && Array.isArray(cached.candles) && cached.candles.length >= 2) {
@@ -2950,7 +3224,7 @@ async function fetchAssetSparkline(a) {
       label = cached.label;
     } else {
       candles = buildFallbackSparkCandles(a);
-      label = 'Ціна';
+      label = `Ціна • ${tf.toUpperCase()}`;
     }
   }
 
@@ -2962,12 +3236,13 @@ async function fetchAssetSparkline(a) {
 function refreshAssetSparklines(assets) {
   (assets || []).forEach(a => {
     const sym = resolveSymbol(a);
-    const cacheKey = `${a.category}:${sym || a.id}`;
+    const tf = a.chartTf || '15m';
+    const cacheKey = `${a.category}:${sym || a.id}:${tf}`;
     const cached = _sparkCache[cacheKey];
     if (cached && Array.isArray(cached.candles)) {
       drawSparklineSVG(a.id, cached.candles, cached.label);
     } else {
-      drawSparklineSVG(a.id, buildFallbackSparkCandles(a), 'Ціна');
+      drawSparklineSVG(a.id, buildFallbackSparkCandles(a), `Ціна • ${tf.toUpperCase()}`);
     }
     fetchAssetSparkline(a);
   });
@@ -2982,6 +3257,7 @@ let _chartHoverX = null;   // exact cursor X in CSS px
 let _chartHoverY = null;   // exact cursor Y in CSS px
 let _chartViewStart = 0;   // index in _chartModalCandles
 let _chartViewCount = 60;  // visible candle slots
+let _chartPriceScale = 1.0; // vertical Y-axis stretch factor
 let _chartLoadingMore = false;
 let _chartNoMoreHistory = false;
 
@@ -3007,6 +3283,7 @@ function resetExpandedChartView() {
   _chartViewCount = Math.min(TF_DEFAULT_VIEW, Math.max(CHART_MIN_ZOOM, _chartModalCandles.length));
   const rightMargin = Math.min(6, Math.floor(_chartViewCount * 0.1));
   _chartViewStart = Math.max(0, _chartModalCandles.length - _chartViewCount + rightMargin);
+  _chartPriceScale = 1.0;
   clampChartView();
   _chartHoverIdx = null;
   _chartHoverX = null;
@@ -3143,8 +3420,10 @@ function drawExpandedChart() {
     if (c.h > maxP) maxP = c.h;
   });
   const span = maxP - minP || (minP * 0.02) || 1;
-  minP -= span * 0.06;
-  maxP += span * 0.06;
+  const midP = (minP + maxP) / 2;
+  const halfSpan = ((span * 1.12) / 2) * _chartPriceScale;
+  minP = Math.max(0.0000001, midP - halfSpan);
+  maxP = midP + halfSpan;
   const totalSpan = maxP - minP;
   const yOf = p => padT + (1 - (p - minP) / totalSpan) * priceH;
   const priceOfY = y => maxP - ((y - padT) / priceH) * totalSpan;
@@ -3303,6 +3582,10 @@ function openChartModal(assetId) {
   const a = state.assets.find(x => x.id === assetId);
   if (!a) return;
   _chartModalAssetId = assetId;
+  _chartModalTf = a.chartTf || '1h';
+  document.querySelectorAll('#chart-tf-tabs .chart-tf-btn').forEach(b => {
+    b.classList.toggle('active', b.getAttribute('data-tf') === _chartModalTf);
+  });
   const sym = resolveSymbol(a);
   const titleEl = document.getElementById('chart-modal-title');
   if (titleEl) {
@@ -3312,6 +3595,65 @@ function openChartModal(assetId) {
   loadExpandedChart();
 }
 window.openChartModal = openChartModal;
+
+function openAssetHistoryModal(assetId) {
+  const a = state.assets.find(x => x.id === assetId);
+  if (!a) return;
+  const titleEl = document.getElementById('asset-history-title');
+  if (titleEl) titleEl.textContent = `Історія: ${a.name}`;
+
+  const nameLower = (a.name || '').trim().toLowerCase();
+  const ops = (state.operations || [])
+    .filter(o => o.assetId === assetId || (o.assetName || '').trim().toLowerCase() === nameLower)
+    .sort((x, y) => Number(y.timestamp || y.date || 0) - Number(x.timestamp || x.date || 0));
+
+  let bought = 0, sold = 0, realized = 0;
+  ops.forEach(o => {
+    if (o.type === 'sell') {
+      sold += Number(o.total || 0);
+      realized += Number(o.realizedPnl || 0);
+    } else {
+      bought += Number(o.total || 0);
+    }
+  });
+
+  const sumEl = document.getElementById('asset-history-summary');
+  if (sumEl) {
+    const rCls = realized >= 0 ? 'pnl-positive' : 'pnl-negative';
+    const rSign = realized >= 0 ? '+' : '-';
+    sumEl.innerHTML = `
+      <div class="ops-stat-card"><div class="ops-stat-label">Куплено</div><div class="ops-stat-value tabular" style="font-size:15px">$${fmt(bought, 2)}</div></div>
+      <div class="ops-stat-card"><div class="ops-stat-label">Продано</div><div class="ops-stat-value tabular" style="font-size:15px">$${fmt(sold, 2)}</div></div>
+      <div class="ops-stat-card"><div class="ops-stat-label">Реаліз. P&L</div><div class="ops-stat-value tabular ${rCls}" style="font-size:15px">${rSign}$${fmt(Math.abs(realized), 2)}</div></div>
+    `;
+  }
+
+  const listEl = document.getElementById('asset-history-list');
+  if (listEl) {
+    if (ops.length === 0) {
+      listEl.innerHTML = '<div class="ops-empty" style="padding:28px 10px">Немає операцій по цьому активу</div>';
+    } else {
+      listEl.innerHTML = ops.map(op => {
+        const typeLabel = op.type === 'sell' ? 'Продаж' : op.type === 'add' ? 'Докупівля' : 'Купівля';
+        const typeCls = op.type === 'sell' ? 'op-sell' : op.type === 'add' ? 'op-add' : 'op-buy';
+        const cardCls = op.type === 'sell' ? 'op-card-sell' : op.type === 'add' ? 'op-card-add' : 'op-card-buy';
+        const pnlBadge = op.type === 'sell' && typeof op.realizedPnl === 'number'
+          ? `<span class="op-pnl-badge ${op.realizedPnl >= 0 ? 'pnl-positive' : 'pnl-negative'}">${op.realizedPnl >= 0 ? '+' : '-'}$${fmt(Math.abs(op.realizedPnl), 2)}</span>`
+          : '';
+        return `<div class="operation-item ${cardCls}">
+          <div class="op-header">
+            <div style="display:flex;align-items:center;gap:6px"><span class="op-type ${typeCls}">${typeLabel}</span>${pnlBadge}</div>
+            <span class="op-date">${fmtDate(op.timestamp || op.date)}</span>
+          </div>
+          <div class="op-details tabular">${fmt(op.quantity)} × $${fmt(op.price)} = <b>$${fmt(op.total, 2)}</b></div>
+          ${op.note ? `<div class="op-note">💬 ${escHtml(op.note)}</div>` : ''}
+        </div>`;
+      }).join('');
+    }
+  }
+  openModal('modal-asset-history');
+}
+window.openAssetHistoryModal = openAssetHistoryModal;
 
 // ============= ASSET CARDS =============
 function renderAssetCard(a, idx = 0) {
@@ -3343,7 +3685,7 @@ function renderAssetCard(a, idx = 0) {
     </div>
     <div class="asset-sparkline-box" data-spark-box="${a.id}" onclick="openChartModal('${a.id}')" title="Натисніть, щоб розгорнути графік">
       <div class="asset-sparkline-head">
-        <span class="asset-sparkline-label" data-spark-label="${a.id}">LIVE • 15m</span>
+        <span class="asset-sparkline-label" data-spark-label="${a.id}">LIVE • ${(a.chartTf || '15m').toUpperCase()}</span>
         <span class="asset-sparkline-right">
           <span class="asset-sparkline-price tabular" data-spark-price="${a.id}">$${fmt(a.currentPrice)}</span>
           <span class="asset-sparkline-expand">⤢</span>
@@ -3377,6 +3719,7 @@ function renderAssetCard(a, idx = 0) {
     <div class="asset-actions">
       <button class="btn btn-sm btn-primary" onclick="openAddModal('${a.category}','${escHtml(a.name)}')">+ Докупити</button>
       <button class="btn btn-sm btn-sell" onclick="openSellModal('${a.id}')">− Продати</button>
+      <button class="btn btn-sm btn-secondary" onclick="openAssetHistoryModal('${a.id}')">Історія</button>
       <button class="btn btn-sm btn-secondary" onclick="openPriceModal('${a.id}')">Ціна</button>
       <button class="btn btn-sm btn-secondary" onclick="openEditModal('${a.id}')">Ред.</button>
       <button class="btn btn-sm btn-danger" onclick="openDeleteModal('${a.id}')">Вид.</button>
@@ -3677,6 +4020,8 @@ window.openAddModal = function(category, name) {
   document.getElementById('form-asset-mode').value = 'add';
   document.getElementById('modal-asset-title').textContent = name ? `Докупити ${name}` : 'Додати актив';
   document.getElementById('form-name').value = name || '';
+  document.getElementById('form-contract').value = '';
+  document.getElementById('form-lookup-status').textContent = 'Введіть назву, тікер або адресу контракту для автопошуку ціни';
   document.getElementById('form-category').value = category || 'crypto';
   document.getElementById('form-quantity').value = '';
   document.getElementById('form-price').value = '';
@@ -3705,6 +4050,8 @@ window.openEditModal = function(id) {
   document.getElementById('modal-asset-title').textContent = 'Редагувати ' + a.name;
   document.getElementById('form-name').value = a.name;
   document.getElementById('form-name').readOnly = false;
+  document.getElementById('form-contract').value = a.contract || a.ticker || '';
+  document.getElementById('form-lookup-status').textContent = a.contract ? 'Контракт прив’язано' : (a.ticker ? `Тікер: ${a.ticker}` : 'Автопошук за назвою/контрактом');
   document.getElementById('form-category').value = a.category;
   document.getElementById('form-category').disabled = false;
   document.getElementById('form-quantity').value = a.quantity;
@@ -3986,6 +4333,10 @@ function setupEvents() {
     const mode = document.getElementById('form-asset-mode').value;
     const id = document.getElementById('form-asset-id').value;
     const name = document.getElementById('form-name').value.trim();
+    const rawRef = document.getElementById('form-contract').value.trim();
+    const isContract = /^0x[a-fA-F0-9]{40}$/.test(rawRef) || /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(rawRef);
+    const contract = isContract ? rawRef : '';
+    const ticker = !isContract ? rawRef.toUpperCase() : '';
     const category = document.getElementById('form-category').value;
     const quantity = parseFloat(document.getElementById('form-quantity').value);
     const price = parseFloat(document.getElementById('form-price').value);
@@ -3996,7 +4347,7 @@ function setupEvents() {
     if (isNaN(quantity) || quantity <= 0) { showToast('Вкажіть коректну кількість', 'error'); return; }
     if (isNaN(price) || price <= 0) { showToast('Вкажіть коректну ціну', 'error'); return; }
 
-    const data = { name, category, quantity, price, total, note };
+    const data = { name, ticker, contract, category, quantity, price, total, note };
 
     if (mode === 'edit' && id) {
       editAsset(id, data);
@@ -4214,6 +4565,30 @@ function setupEvents() {
     document.getElementById('auth-logged-out').style.display = 'flex';
   });
   document.getElementById('btn-auth-logout')?.addEventListener('click', handleAuthLogout);
+  document.getElementById('btn-save-sb-config')?.addEventListener('click', () => {
+    const url = (document.getElementById('sb-url-input')?.value || '').trim();
+    const key = (document.getElementById('sb-key-input')?.value || '').trim();
+    if (!url.startsWith('https://') || !key) {
+      showToast('Вкажіть коректний Supabase URL та Anon Key', 'error');
+      return;
+    }
+    try { localStorage.setItem('capital_sb_config', JSON.stringify({ url, key })); } catch (e) {}
+    initSupabase();
+    showToast('Supabase підключено! Натисніть «Увійти» для синхронізації', 'success');
+  });
+
+  // P&L Bar / Line Chart mode switcher
+  document.querySelectorAll('#pnl-mode-tabs .pnl-period-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const mode = btn.getAttribute('data-mode');
+      if (!mode || mode === _pnlChartMode) return;
+      _pnlChartMode = mode;
+      document.querySelectorAll('#pnl-mode-tabs .pnl-period-btn').forEach(b => {
+        b.classList.toggle('active', b === btn);
+      });
+      drawPnlBarChartSVG();
+    });
+  });
 
   // P&L Bar Chart period switcher
   document.querySelectorAll('#pnl-period-tabs .pnl-period-btn').forEach(btn => {
@@ -4237,6 +4612,12 @@ function setupEvents() {
       document.querySelectorAll('#chart-tf-tabs .chart-tf-btn').forEach(b => {
         b.classList.toggle('active', b === btn);
       });
+      const a = state.assets.find(x => x.id === _chartModalAssetId);
+      if (a) {
+        a.chartTf = tf;
+        saveState();
+        fetchAssetSparkline(a);
+      }
       loadExpandedChart();
     });
   });
@@ -4248,9 +4629,17 @@ function setupEvents() {
   const expCanvas = document.getElementById('expanded-chart-canvas');
   if (expCanvas) {
     let dragging = false;
+    let scalingY = false;
     let dragStartX = 0;
     let dragStartView = 0;
+    let scaleStartY = 0;
+    let scaleStartVal = 1.0;
     let pinchDist = 0;
+
+    const isOverPriceAxis = (clientX) => {
+      const rect = expCanvas.getBoundingClientRect();
+      return (clientX - rect.left) >= (rect.width - 72);
+    };
 
     const updateHover = (clientX, clientY) => {
       if (_chartModalCandles.length < 2) return;
@@ -4268,14 +4657,27 @@ function setupEvents() {
 
     expCanvas.addEventListener('mousedown', (e) => {
       if (e.button !== 0 || _chartModalCandles.length < 2) return;
-      dragging = true;
-      dragStartX = e.clientX;
-      dragStartView = _chartViewStart;
-      expCanvas.style.cursor = 'grabbing';
-      updateHover(e.clientX, e.clientY);
+      if (isOverPriceAxis(e.clientX)) {
+        scalingY = true;
+        scaleStartY = e.clientY;
+        scaleStartVal = _chartPriceScale;
+        expCanvas.style.cursor = 'ns-resize';
+      } else {
+        dragging = true;
+        dragStartX = e.clientX;
+        dragStartView = _chartViewStart;
+        expCanvas.style.cursor = 'grabbing';
+        updateHover(e.clientX, e.clientY);
+      }
     });
 
     window.addEventListener('mousemove', (e) => {
+      if (scalingY) {
+        const dy = e.clientY - scaleStartY;
+        _chartPriceScale = Math.max(0.25, Math.min(4.0, scaleStartVal * Math.exp(dy * 0.008)));
+        drawExpandedChart();
+        return;
+      }
       if (!dragging) return;
       const rect = expCanvas.getBoundingClientRect();
       const plotW = Math.max(1, rect.width - 82);
@@ -4291,13 +4693,19 @@ function setupEvents() {
     });
 
     window.addEventListener('mouseup', () => {
+      if (scalingY) {
+        scalingY = false;
+        expCanvas.style.cursor = 'crosshair';
+      }
       if (!dragging) return;
       dragging = false;
       expCanvas.style.cursor = 'crosshair';
     });
 
     expCanvas.addEventListener('mousemove', (e) => {
-      if (!dragging) updateHover(e.clientX, e.clientY);
+      if (scalingY || dragging) return;
+      expCanvas.style.cursor = isOverPriceAxis(e.clientX) ? 'ns-resize' : 'crosshair';
+      updateHover(e.clientX, e.clientY);
     });
 
     expCanvas.addEventListener('click', (e) => {
@@ -4396,6 +4804,63 @@ function setupEvents() {
 
   // Form auto-calc
   setupFormCalc();
+
+  // Contract / Ticker / Stock auto-lookup in Add/Edit modal
+  let _lookupTimer = null;
+  const runAutoLookup = async (source) => {
+    const nameEl = document.getElementById('form-name');
+    const refEl = document.getElementById('form-contract');
+    const catEl = document.getElementById('form-category');
+    const priceEl = document.getElementById('form-price');
+    const statusEl = document.getElementById('form-lookup-status');
+    if (!nameEl || !refEl || !catEl || !statusEl) return;
+
+    const raw = (source === 'contract' ? refEl.value : nameEl.value).trim();
+    if (!raw || raw.length < 2 || !navigator.onLine) return;
+
+    const isContract = /^0x[a-fA-F0-9]{40}$/.test(raw) || /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(raw);
+    if (isContract) {
+      statusEl.textContent = 'Пошук токена за контрактом…';
+      const tok = await fetchDexScreenerToken(raw);
+      if (tok) {
+        catEl.value = 'crypto';
+        refEl.value = tok.contract;
+        if (source === 'name' || !nameEl.value.trim()) nameEl.value = tok.symbol || tok.name;
+        if (priceEl && !priceEl.value) priceEl.value = tok.price;
+        statusEl.textContent = `Знайдено: ${tok.name} (${tok.symbol}) — $${fmt(tok.price)}`;
+      } else {
+        statusEl.textContent = 'Контракт не знайдено на DEX';
+      }
+      return;
+    }
+
+    if (catEl.value === 'stocks' || /^[A-Z]{2}[A-Z0-9]{9}[0-9]$/i.test(raw)) {
+      statusEl.textContent = 'Пошук акції на біржах…';
+      const found = await searchYahooSymbol(raw);
+      if (found && found.symbol) {
+        catEl.value = 'stocks';
+        refEl.value = found.symbol;
+        if (source === 'contract' && !nameEl.value.trim()) nameEl.value = found.name;
+        const p = await fetchStockPrice(found.symbol);
+        if (p > 0) {
+          if (priceEl && !priceEl.value) priceEl.value = p;
+          statusEl.textContent = `Знайдено: ${found.name} (${found.symbol}) — $${fmt(p)}`;
+        } else {
+          statusEl.textContent = `Тікер: ${found.symbol}`;
+        }
+      } else {
+        statusEl.textContent = 'Перевірте тікер або введіть вручну';
+      }
+    }
+  };
+  document.getElementById('form-name')?.addEventListener('input', () => {
+    clearTimeout(_lookupTimer);
+    _lookupTimer = setTimeout(() => runAutoLookup('name'), 500);
+  });
+  document.getElementById('form-contract')?.addEventListener('input', () => {
+    clearTimeout(_lookupTimer);
+    _lookupTimer = setTimeout(() => runAutoLookup('contract'), 450);
+  });
 }
 
 // ============= PWA REGISTRATION =============
