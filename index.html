@@ -853,6 +853,7 @@ textarea.form-control{resize:vertical;min-height:60px}
             <span>☁️</span>
             <span class="auth-user-email" id="auth-user-email"></span>
           </div>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-sync-now" title="Синхронізувати зараз">🔄 Синхронізувати</button>
           <button type="button" class="btn btn-secondary btn-sm" id="btn-auth-logout">Вийти</button>
         </div>
       </div>
@@ -1409,8 +1410,8 @@ function loadFromIDB() {
 let _cloudSyncTimer = null;
 let _suppressCloudSync = false;
 
-function saveState(skipCloud = false) {
-  if (!skipCloud) {
+function saveState(skipCloud = false, markUserEdit = true) {
+  if (!skipCloud && markUserEdit) {
     state.settings.lastLocalEditAt = Date.now();
   }
   const data = { assets: state.assets, operations: state.operations, notes: state.notes, settings: state.settings };
@@ -1463,6 +1464,8 @@ let _sb = null;
 let _sbUser = null;
 let _pendingOtpEmail = '';
 let _syncingNow = false;
+let _sbRealtimeChannel = null;
+let _lastVisibilitySyncAt = 0;
 
 function getSupabaseCreds() {
   let url = SUPABASE_URL;
@@ -1516,12 +1519,14 @@ function updateAuthUI(user) {
   const loggedInEl = document.getElementById('auth-logged-in');
   const emailSpan = document.getElementById('auth-user-email');
   const setupBox = document.getElementById('supabase-setup-box');
+  const syncNowBtn = document.getElementById('btn-sync-now');
   if (!loggedOutEl || !otpStepEl || !loggedInEl) return;
 
   if (_sbUser) {
     loggedOutEl.style.display = 'none';
     otpStepEl.style.display = 'none';
     loggedInEl.style.display = 'flex';
+    if (syncNowBtn) syncNowBtn.style.display = 'inline-flex';
     if (setupBox) setupBox.style.display = 'none';
     if (emailSpan) emailSpan.textContent = _sbUser.email || 'Користувач';
     if (!navigator.onLine) setSyncStatus('offline');
@@ -1529,10 +1534,13 @@ function updateAuthUI(user) {
     loggedOutEl.style.display = 'none';
     otpStepEl.style.display = 'none';
     loggedInEl.style.display = 'flex';
+    if (syncNowBtn) syncNowBtn.style.display = 'none';
+    if (setupBox) setupBox.style.display = 'block';
     if (emailSpan) emailSpan.textContent = state.settings.linkedEmail;
     setSyncStatus('local', 'Прив’язано локально');
   } else {
     loggedInEl.style.display = 'none';
+    if (syncNowBtn) syncNowBtn.style.display = 'none';
     if (!_pendingOtpEmail) {
       loggedOutEl.style.display = 'flex';
       otpStepEl.style.display = 'none';
@@ -1631,9 +1639,10 @@ function scheduleCloudSync() {
   }, 500);
 }
 
-async function syncPortfolioOnLogin(user) {
+async function syncPortfolioOnLogin(user, manual = false) {
   if (!_sb || !user || !navigator.onLine) {
     if (!navigator.onLine) setSyncStatus('offline');
+    if (manual && !navigator.onLine) showToast('Немає з’єднання з інтернетом', 'error');
     return;
   }
   setSyncStatus('syncing');
@@ -1672,6 +1681,7 @@ async function syncPortfolioOnLogin(user) {
     if (cloudHasData && localHasData) {
       const cloudTime = row.updated_at ? new Date(row.updated_at).getTime() : 0;
       const localTime = Number(state.settings.lastLocalEditAt || 0);
+      const knownCloudTime = state.settings.cloudUpdatedAt ? new Date(state.settings.cloudUpdatedAt).getTime() : 0;
       const isFirstSyncOnDevice = state.settings.cloudUserId !== user.id;
 
       if (isFirstSyncOnDevice) {
@@ -1679,20 +1689,57 @@ async function syncPortfolioOnLogin(user) {
         applyCloudDataToLocal(merged, row.updated_at, user.id);
         await pushPortfolioToCloud();
         showToast('Локальні та хмарні дані об’єднано', 'success');
-      } else if (cloudTime > localTime) {
+      } else if (cloudTime > localTime && cloudTime > knownCloudTime) {
         applyCloudDataToLocal(cloudData, row.updated_at, user.id);
         setSyncStatus('synced');
-      } else {
+        if (manual) showToast('Дані оновлено з хмари', 'success');
+      } else if (localTime > cloudTime) {
         await pushPortfolioToCloud();
+        if (manual) showToast('Зміни відправлено у хмару', 'success');
+      } else {
+        setSyncStatus('synced');
+        if (manual) showToast('Портфель вже синхронізовано', 'success');
       }
       return;
     }
 
     setSyncStatus('synced');
+    if (manual) showToast('Портфель синхронізовано', 'success');
   } catch (err) {
     console.warn('Supabase sync error:', err);
     setSyncStatus('error');
+    if (manual) showToast('Помилка синхронізації: ' + (err.message || 'спробуйте пізніше'), 'error');
   }
+}
+
+function subscribePortfolioRealtime(user) {
+  if (!_sb || !user || typeof _sb.channel !== 'function') return;
+  if (_sbRealtimeChannel) {
+    try { _sb.removeChannel(_sbRealtimeChannel); } catch (e) {}
+    _sbRealtimeChannel = null;
+  }
+  _sbRealtimeChannel = _sb
+    .channel('portfolio-sync-' + user.id)
+    .on(
+      'postgres_changes',
+      {
+        event: '*',
+        schema: 'public',
+        table: 'portfolios',
+        filter: 'user_id=eq.' + user.id
+      },
+      (payload) => {
+        const row = payload && payload.new;
+        if (!row || !row.data || _syncingNow) return;
+        const incomingTime = row.updated_at ? new Date(row.updated_at).getTime() : 0;
+        const knownCloudTime = state.settings.cloudUpdatedAt ? new Date(state.settings.cloudUpdatedAt).getTime() : 0;
+        if (incomingTime > knownCloudTime) {
+          applyCloudDataToLocal(row.data, row.updated_at, user.id);
+          setSyncStatus('synced');
+        }
+      }
+    )
+    .subscribe();
 }
 
 async function initSupabase() {
@@ -1713,6 +1760,7 @@ async function initSupabase() {
     const { data, error } = await _sb.auth.getSession();
     if (!error && data && data.session && data.session.user) {
       updateAuthUI(data.session.user);
+      subscribePortfolioRealtime(data.session.user);
       await syncPortfolioOnLogin(data.session.user);
     } else {
       updateAuthUI(null);
@@ -1723,9 +1771,14 @@ async function initSupabase() {
       updateAuthUI(user);
       if (event === 'SIGNED_IN' && user) {
         _pendingOtpEmail = '';
+        subscribePortfolioRealtime(user);
         await syncPortfolioOnLogin(user);
       } else if (event === 'SIGNED_OUT') {
         _pendingOtpEmail = '';
+        if (_sbRealtimeChannel) {
+          try { _sb.removeChannel(_sbRealtimeChannel); } catch (e) {}
+          _sbRealtimeChannel = null;
+        }
         setSyncStatus(navigator.onLine ? 'local' : 'offline');
       }
     });
@@ -2462,7 +2515,7 @@ async function fetchPrices(showNotification = true) {
     }
 
     state.settings.lastPriceUpdate = Date.now();
-    saveState();
+    saveState(true, false);
     updateLiveUI(changes);
     updateLiveStatus('online');
     if (showNotification) {
@@ -4564,6 +4617,18 @@ function setupEvents() {
     document.getElementById('auth-otp-step').style.display = 'none';
     document.getElementById('auth-logged-out').style.display = 'flex';
   });
+  document.getElementById('btn-sync-now')?.addEventListener('click', () => {
+    if (_sbUser) syncPortfolioOnLogin(_sbUser, true);
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && _sbUser && navigator.onLine) {
+      const now = Date.now();
+      if (now - _lastVisibilitySyncAt > 5000) {
+        _lastVisibilitySyncAt = now;
+        syncPortfolioOnLogin(_sbUser);
+      }
+    }
+  });
   document.getElementById('btn-auth-logout')?.addEventListener('click', handleAuthLogout);
   document.getElementById('btn-save-sb-config')?.addEventListener('click', () => {
     const url = (document.getElementById('sb-url-input')?.value || '').trim();
@@ -4796,11 +4861,13 @@ function setupEvents() {
     }
   });
 
-  // Auto-save on page unload
-  window.addEventListener('beforeunload', () => saveState());
+  // Auto-save on page unload (local only; flush pending cloud edit if queued)
+  window.addEventListener('beforeunload', () => {
+    saveState(true, false);
+  });
 
-  // Auto-save periodically (every 30s)
-  setInterval(() => saveState(), 30000);
+  // Auto-save periodically (every 30s, local only so it does not overwrite cloud edit timestamps)
+  setInterval(() => saveState(true, false), 30000);
 
   // Form auto-calc
   setupFormCalc();
