@@ -505,13 +505,13 @@ textarea.form-control{resize:vertical;min-height:60px}
 .pnl-period-btn:hover{color:var(--text)}
 .pnl-period-btn.active{background:var(--accent);color:#fff}
 .pnl-bar-chart-wrap{
-  width:100%;flex:1;min-height:200px;position:relative;overflow:hidden;
-  background:rgba(9,9,11,.45);border:1px solid var(--border);border-radius:var(--radius-sm);
-  padding:10px 8px 6px;
+  width:100%;flex:1;min-height:210px;position:relative;overflow:hidden;
+  background:#0b0e14;border:1px solid rgba(255,255,255,.07);border-radius:var(--radius-sm);
+  padding:8px 4px 4px;touch-action:pan-y;
 }
-.pnl-bar-svg{width:100%;height:100%;display:block}
+.pnl-bar-svg{width:100%;height:100%;display:block;overflow:visible}
 .pnl-bar-rect{cursor:pointer;transition:opacity .15s}
-.pnl-bar-rect:hover{opacity:.85}
+.pnl-bar-rect:hover{opacity:.88}
 .pnl-chart-summary{
   display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
   margin-top:12px;padding-top:10px;border-top:1px solid var(--border);font-size:12px;
@@ -690,7 +690,7 @@ textarea.form-control{resize:vertical;min-height:60px}
           </div>
         </div>
         <div class="pnl-bar-chart-wrap" id="pnl-bar-chart-wrap">
-          <svg class="pnl-bar-svg" id="pnl-bar-svg" viewBox="0 0 360 170" preserveAspectRatio="none"></svg>
+          <svg class="pnl-bar-svg" id="pnl-bar-svg" viewBox="0 0 380 190"></svg>
         </div>
         <div class="pnl-chart-summary" id="pnl-chart-summary">
           <span class="pnl-summary-label" id="pnl-summary-label">Реальний P&L (1D)</span>
@@ -935,13 +935,10 @@ textarea.form-control{resize:vertical;min-height:60px}
     <div class="modal-body">
       <input type="hidden" id="form-asset-id">
       <input type="hidden" id="form-asset-mode" value="add">
+      <input type="hidden" id="form-contract">
       <div class="form-group">
         <label class="form-label">Назва активу *</label>
-        <input class="form-control" id="form-name" type="text" placeholder="Bitcoin, Apple, 0x… (контракт) або ISIN…" required>
-      </div>
-      <div class="form-group">
-        <label class="form-label">Тікер / Контракт / ISIN <span style="color:var(--text-muted);font-weight:400">(необов'язково — автопошук)</span></label>
-        <input class="form-control" id="form-contract" type="text" placeholder="Напр. AAPL, SXR8.DE, FRHC або 0x…">
+        <input class="form-control" id="form-name" type="text" placeholder="Назва, тікер (AAPL, BTC) або контракт (0x…)" required>
         <div class="form-hint" id="form-lookup-status">Введіть назву, тікер або адресу контракту для автопошуку ціни</div>
       </div>
       <div class="form-group">
@@ -1301,6 +1298,7 @@ let state = {
   assets: [],
   operations: [],
   notes: '',
+  pnlHistory: [],
   settings: { lastPriceUpdate: null, refreshIntervalSec: 30, timeFormat: '24', timezone: 'local', finnhubKey: '' }
 };
 let _deleteTargetId = null;
@@ -1414,7 +1412,7 @@ function saveState(skipCloud = false, markUserEdit = true) {
   if (!skipCloud && markUserEdit) {
     state.settings.lastLocalEditAt = Date.now();
   }
-  const data = { assets: state.assets, operations: state.operations, notes: state.notes, settings: state.settings };
+  const data = { assets: state.assets, operations: state.operations, notes: state.notes, pnlHistory: state.pnlHistory || [], settings: state.settings };
   try { localStorage.setItem(LS_KEY, JSON.stringify(data)); } catch(e) {}
   saveToIDB(data);
   if (!skipCloud && !_suppressCloudSync) {
@@ -1443,6 +1441,7 @@ async function loadState() {
     state.assets = data.assets || [];
     state.operations = data.operations || [];
     state.notes = data.notes || '';
+    state.pnlHistory = Array.isArray(data.pnlHistory) ? data.pnlHistory : [];
     state.settings = data.settings || { lastPriceUpdate: null };
   }
 
@@ -2852,20 +2851,22 @@ function updateSectionKpis(prefix, filterFn) {
   pctEl.className = 'kpi-sub tabular ' + pnlClass;
 }
 
-// ============= P&L BAR & SMOOTH LINE CHART WIDGET (REAL P&L ONLY) =============
+// ============= P&L REAL-TIME & HISTORICAL CHART WIDGET (HYPERLIQUID STYLE) =============
 let _pnlPeriod = '1D';
 let _pnlChartMode = 'bar'; // 'bar' | 'line'
 let _pnlBarsData = [];
 let _selectedPnlBarIdx = null;
+const _pnlHistCache = {}; // { [period]: { ts, buckets: [{ t, pnl, cost }] } }
+const _pnlHistPending = {};
 
 const PNL_PERIOD_CONFIG = {
-  '5m':  { ms: 5 * 60 * 1000, buckets: 10, label: '5 хв' },
-  '15m': { ms: 15 * 60 * 1000, buckets: 12, label: '15 хв' },
-  '1H':  { ms: 60 * 60 * 1000, buckets: 12, label: '1 год' },
-  '1D':  { ms: 24 * 3600 * 1000, buckets: 12, label: '1 день' },
-  '1W':  { ms: 7 * 24 * 3600 * 1000, buckets: 7, label: '1 тиждень' },
-  '1M':  { ms: 30 * 24 * 3600 * 1000, buckets: 10, label: '1 місяць' },
-  '1Y':  { ms: 365 * 24 * 3600 * 1000, buckets: 12, label: '1 рік' }
+  '5m':  { ms: 5 * 60 * 1000,          buckets: 15, interval: '1m', limit: 15, label: '5 хв' },
+  '15m': { ms: 15 * 60 * 1000,         buckets: 15, interval: '1m', limit: 18, label: '15 хв' },
+  '1H':  { ms: 60 * 60 * 1000,         buckets: 16, interval: '5m', limit: 16, label: '1 год' },
+  '1D':  { ms: 24 * 3600 * 1000,       buckets: 24, interval: '1h', limit: 24, label: '1 день' },
+  '1W':  { ms: 7 * 24 * 3600 * 1000,   buckets: 21, interval: '4h', limit: 42, label: '1 тиждень' },
+  '1M':  { ms: 30 * 24 * 3600 * 1000,  buckets: 24, interval: '1d', limit: 30, label: '1 місяць' },
+  '1Y':  { ms: 365 * 24 * 3600 * 1000, buckets: 24, interval: '1w', limit: 52, label: '1 рік' }
 };
 
 function formatBarTime(ts, period) {
@@ -2878,6 +2879,86 @@ function formatBarTime(ts, period) {
     return d.toLocaleDateString('uk-UA', { month: 'short', year: '2-digit' });
   }
   return d.toLocaleDateString('uk-UA', { day: '2-digit', month: '2-digit' });
+}
+
+function recordPnlSnapshot(p) {
+  if (!state.assets || state.assets.length === 0) return;
+  if (!Array.isArray(state.pnlHistory)) state.pnlHistory = [];
+  const now = Date.now();
+  const last = state.pnlHistory[state.pnlHistory.length - 1];
+  const shouldPush = !last
+    || (now - last.t >= 15000)
+    || (Math.abs(p.pnl - last.pnl) >= 0.05 && now - last.t >= 3000);
+  if (!shouldPush) return;
+
+  state.pnlHistory.push({
+    t: now,
+    pnl: Number(p.pnl.toFixed(2)),
+    cost: Number(p.totalCost.toFixed(2))
+  });
+
+  if (state.pnlHistory.length > 500) {
+    const cutoff = now - 2 * 3600 * 1000;
+    const older = state.pnlHistory.filter(pt => pt.t < cutoff);
+    const recent = state.pnlHistory.filter(pt => pt.t >= cutoff);
+    const step = Math.max(2, Math.ceil(older.length / 220));
+    state.pnlHistory = [...older.filter((_, i) => i % step === 0), ...recent].slice(-500);
+  }
+}
+
+async function fetchPortfolioHistoricalPnl(period) {
+  const cfg = PNL_PERIOD_CONFIG[period] || PNL_PERIOD_CONFIG['1D'];
+  const now = Date.now();
+  const cached = _pnlHistCache[period];
+  if (cached && now - cached.ts < 45000) return cached.points;
+  if (_pnlHistPending[period] || !navigator.onLine || state.assets.length === 0) return null;
+
+  _pnlHistPending[period] = true;
+  try {
+    const topAssets = [...state.assets]
+      .sort((a, b) => (b.quantity * b.currentPrice) - (a.quantity * a.currentPrice))
+      .slice(0, 10);
+
+    const klinesList = await Promise.all(
+      topAssets.map(a => fetchExchangeKlines(a, cfg.interval, cfg.limit).catch(() => null))
+    );
+
+    const startMs = now - cfg.ms;
+    const bucketMs = cfg.ms / cfg.buckets;
+    const points = [];
+
+    for (let i = 0; i < cfg.buckets; i++) {
+      const t = startMs + (i + 1) * bucketMs;
+      let totalVal = 0;
+      let totalCost = 0;
+
+      state.assets.forEach(a => {
+        totalCost += a.totalCost;
+        const idx = topAssets.indexOf(a);
+        const kl = idx >= 0 ? klinesList[idx] : null;
+        let price = a.currentPrice;
+        if (kl && kl.length > 0) {
+          let matched = kl[0].c;
+          for (let k = 0; k < kl.length; k++) {
+            if (kl[k].t <= t) matched = kl[k].c;
+            else break;
+          }
+          price = matched;
+        }
+        totalVal += a.quantity * price;
+      });
+
+      points.push({ t, pnl: totalVal - totalCost, cost: totalCost });
+    }
+
+    _pnlHistCache[period] = { ts: Date.now(), points };
+    if (_pnlPeriod === period) {
+      renderPnlBarChart(true);
+    }
+    return points;
+  } finally {
+    _pnlHistPending[period] = false;
+  }
 }
 
 function updatePnlSummaryDisplay(idx) {
@@ -2893,62 +2974,88 @@ function updatePnlSummaryDisplay(idx) {
     return;
   }
 
-  let amount = 0;
-  let pct = 0;
-  if (idx !== null && idx >= 0 && idx < _pnlBarsData.length) {
-    const bar = _pnlBarsData[idx];
-    lblEl.textContent = bar.timeLabel ? `${bar.timeLabel}` : `Позиція #${idx + 1}`;
-    amount = bar.diff;
-    pct = bar.baseCost > 0 ? (bar.diff / bar.baseCost) * 100 : 0;
-  } else {
-    amount = _pnlBarsData.reduce((s, b) => s + b.diff, 0);
-    const totalBase = _pnlBarsData.reduce((s, b) => s + (b.baseCost || 0), 0);
-    pct = totalBase > 0 ? (amount / totalBase) * 100 : 0;
-    lblEl.textContent = `Реальний P&L • ${cfg.label}`;
-  }
+  const target = (idx !== null && idx >= 0 && idx < _pnlBarsData.length)
+    ? _pnlBarsData[idx]
+    : _pnlBarsData[_pnlBarsData.length - 1];
 
+  lblEl.textContent = (idx !== null && target.timeLabel)
+    ? `${target.timeLabel} • ${cfg.label}`
+    : `Реальний P&L • ${cfg.label}`;
+
+  const amount = target.diff;
+  const pct = target.baseCost > 0 ? (amount / target.baseCost) * 100 : 0;
   const sign = amount >= 0 ? '+' : '-';
   const pctSign = pct >= 0 ? '+' : '';
   valEl.textContent = `${sign}$${fmt(Math.abs(amount), 2)} (${pctSign}${pct.toFixed(2)}%)`;
   valEl.className = 'pnl-summary-val tabular ' + (amount >= 0 ? 'pnl-positive' : 'pnl-negative');
 }
 
+function formatAxisPnl(val) {
+  const abs = Math.abs(val);
+  const sign = val > 0 ? '+' : (val < 0 ? '-' : '');
+  if (abs >= 1000) return `${sign}$${(abs / 1000).toFixed(1)}K`;
+  if (abs >= 10) return `${sign}$${abs.toFixed(0)}`;
+  return `${sign}$${abs.toFixed(2)}`;
+}
+
 function drawPnlBarChartSVG() {
   const svg = document.getElementById('pnl-bar-svg');
-  if (!svg) return;
+  const wrap = document.getElementById('pnl-bar-chart-wrap');
+  if (!svg || !wrap) return;
 
-  const w = 360;
-  const h = 170;
-  const hasNonZero = _pnlBarsData.some(b => Math.abs(b.diff) > 0.0001);
-  if (_pnlBarsData.length === 0 || !hasNonZero) {
-    svg.innerHTML = `<text x="${w / 2}" y="${h / 2}" text-anchor="middle" fill="#71717a" font-size="12" font-family="system-ui, sans-serif">Немає реальних прибутків/збитків за період</text>`;
+  const w = Math.max(280, wrap.clientWidth - 8);
+  const h = Math.max(165, wrap.clientHeight - 12);
+  svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+
+  if (_pnlBarsData.length === 0) {
+    svg.innerHTML = `<text x="${w / 2}" y="${h / 2}" text-anchor="middle" fill="#64748b" font-size="12" font-family="system-ui, sans-serif">Додайте активи для відстеження P&L</text>`;
     updatePnlSummaryDisplay(null);
     return;
   }
 
-  const padX = 10;
-  const padY = 16;
-  const zeroY = h / 2;
-  const maxAbs = Math.max(..._pnlBarsData.map(b => Math.abs(b.diff)), 0.01);
-  const availH = (h / 2) - padY;
-  const count = _pnlBarsData.length;
-  const slotW = (w - padX * 2) / count;
-  const barW = Math.max(8, Math.min(28, slotW * 0.62));
+  const padL = 8;
+  const padR = 60;
+  const padT = 12;
+  const padB = 20;
+  const plotW = Math.max(40, w - padL - padR);
+  const plotH = Math.max(40, h - padT - padB);
 
-  let html = `<line x1="${padX}" y1="${zeroY}" x2="${w - padX}" y2="${zeroY}" stroke="rgba(255,255,255,0.14)" stroke-width="1" stroke-dasharray="3 3"/>`;
+  const vals = _pnlBarsData.map(b => b.diff);
+  let minV = Math.min(0, ...vals);
+  let maxV = Math.max(0, ...vals);
+  const rawSpan = maxV - minV;
+  const padSpan = rawSpan > 0.001 ? rawSpan * 0.14 : 1;
+  minV -= padSpan;
+  maxV += padSpan;
+  const span = maxV - minV || 1;
+
+  const yOf = v => padT + (1 - (v - minV) / span) * plotH;
+  const zeroY = Math.max(padT, Math.min(padT + plotH, yOf(0)));
+
+  let html = '';
+
+  // Subtle horizontal gridlines + right Y-axis labels
+  const gridSteps = 4;
+  for (let i = 0; i <= gridSteps; i++) {
+    const gy = padT + (i / gridSteps) * plotH;
+    const gVal = maxV - (i / gridSteps) * span;
+    html += `<line x1="${padL}" y1="${gy.toFixed(1)}" x2="${w - padR}" y2="${gy.toFixed(1)}" stroke="rgba(255,255,255,0.05)" stroke-width="1"/>`;
+    html += `<text x="${w - padR + 6}" y="${(gy + 3).toFixed(1)}" fill="#64748b" font-size="9.5" font-family="system-ui, sans-serif">${formatAxisPnl(gVal)}</text>`;
+  }
+
+  // Zero baseline
+  html += `<line x1="${padL}" y1="${zeroY.toFixed(1)}" x2="${w - padR}" y2="${zeroY.toFixed(1)}" stroke="rgba(148,163,184,0.28)" stroke-width="1" stroke-dasharray="3 3"/>`;
+
+  const count = _pnlBarsData.length;
+  const slotW = plotW / count;
 
   if (_pnlChartMode === 'line') {
-    // Cumulative smooth curve of real P&L
-    let cum = 0;
-    const cumVals = _pnlBarsData.map(b => { cum += b.diff; return cum; });
-    const lineMax = Math.max(...cumVals.map(v => Math.abs(v)), 0.01);
-    const pts = cumVals.map((v, i) => {
-      const x = padX + (i / Math.max(1, cumVals.length - 1)) * (w - padX * 2);
-      const y = zeroY - (v / lineMax) * availH;
-      return { x, y, v, i };
-    });
-    const net = cumVals[cumVals.length - 1] || 0;
-    const strokeCol = net >= 0 ? '#10b981' : '#f43f5e';
+    const pts = _pnlBarsData.map((b, i) => ({
+      x: padL + (i / Math.max(1, count - 1)) * plotW,
+      y: yOf(b.diff),
+      v: b.diff,
+      i
+    }));
 
     let pathD = `M ${pts[0].x.toFixed(1)},${pts[0].y.toFixed(1)}`;
     for (let i = 1; i < pts.length; i++) {
@@ -2957,39 +3064,96 @@ function drawPnlBarChartSVG() {
       const cx = ((prev.x + cur.x) / 2).toFixed(1);
       pathD += ` C ${cx},${prev.y.toFixed(1)} ${cx},${cur.y.toFixed(1)} ${cur.x.toFixed(1)},${cur.y.toFixed(1)}`;
     }
-    const areaD = `${pathD} L ${pts[pts.length - 1].x.toFixed(1)},${zeroY} L ${pts[0].x.toFixed(1)},${zeroY} Z`;
+    const areaD = `${pathD} L ${pts[pts.length - 1].x.toFixed(1)},${zeroY.toFixed(1)} L ${pts[0].x.toFixed(1)},${zeroY.toFixed(1)} Z`;
 
     html += `
       <defs>
-        <linearGradient id="pnl-line-grad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="${strokeCol}" stop-opacity="0.32"/>
-          <stop offset="100%" stop-color="${strokeCol}" stop-opacity="0.02"/>
+        <clipPath id="pnl-clip-pos">
+          <rect x="${padL}" y="0" width="${plotW}" height="${zeroY.toFixed(1)}"/>
+        </clipPath>
+        <clipPath id="pnl-clip-neg">
+          <rect x="${padL}" y="${zeroY.toFixed(1)}" width="${plotW}" height="${(h - zeroY).toFixed(1)}"/>
+        </clipPath>
+        <linearGradient id="pnl-grad-pos" x1="0" y1="${padT}" x2="0" y2="${zeroY.toFixed(1)}" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#26a69a" stop-opacity="0.38"/>
+          <stop offset="100%" stop-color="#26a69a" stop-opacity="0.02"/>
+        </linearGradient>
+        <linearGradient id="pnl-grad-neg" x1="0" y1="${zeroY.toFixed(1)}" x2="0" y2="${(padT + plotH).toFixed(1)}" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#ef5350" stop-opacity="0.02"/>
+          <stop offset="100%" stop-color="#ef5350" stop-opacity="0.38"/>
         </linearGradient>
       </defs>
-      <path d="${areaD}" fill="url(#pnl-line-grad)"/>
-      <path d="${pathD}" fill="none" stroke="${strokeCol}" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="${areaD}" fill="url(#pnl-grad-pos)" clip-path="url(#pnl-clip-pos)"/>
+      <path d="${areaD}" fill="url(#pnl-grad-neg)" clip-path="url(#pnl-clip-neg)"/>
+      <path d="${pathD}" fill="none" stroke="#26a69a" stroke-width="1.8" stroke-linecap="round" clip-path="url(#pnl-clip-pos)"/>
+      <path d="${pathD}" fill="none" stroke="#ef5350" stroke-width="1.8" stroke-linecap="round" clip-path="url(#pnl-clip-neg)"/>
     `;
-    pts.forEach(p => {
-      const isSel = _selectedPnlBarIdx === p.i;
-      html += `<circle class="pnl-bar-rect" data-bar-idx="${p.i}" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${isSel ? 5 : 3.2}" fill="${p.v >= 0 ? '#10b981' : '#f43f5e'}" stroke="${isSel ? '#ffffff' : '#0e121b'}" stroke-width="1.5"/>`;
-    });
+
+    // Live endpoint dot
+    const lastPt = pts[pts.length - 1];
+    const lastCol = lastPt.v >= 0 ? '#26a69a' : '#ef5350';
+    html += `<circle cx="${lastPt.x.toFixed(1)}" cy="${lastPt.y.toFixed(1)}" r="4.5" fill="${lastCol}" fill-opacity="0.25"/>`;
+    html += `<circle cx="${lastPt.x.toFixed(1)}" cy="${lastPt.y.toFixed(1)}" r="2.5" fill="${lastCol}" stroke="#0b0e14" stroke-width="1"/>`;
+
+    // Hover/selected crosshair & dot
+    if (_selectedPnlBarIdx !== null && pts[_selectedPnlBarIdx]) {
+      const sp = pts[_selectedPnlBarIdx];
+      const spCol = sp.v >= 0 ? '#26a69a' : '#ef5350';
+      html += `<line x1="${sp.x.toFixed(1)}" y1="${padT}" x2="${sp.x.toFixed(1)}" y2="${(padT + plotH).toFixed(1)}" stroke="rgba(255,255,255,0.22)" stroke-width="1" stroke-dasharray="2 2"/>`;
+      html += `<circle cx="${sp.x.toFixed(1)}" cy="${sp.y.toFixed(1)}" r="4" fill="${spCol}" stroke="#ffffff" stroke-width="1.5"/>`;
+    }
   } else {
+    // Modern thin bars
+    const barW = Math.max(3, Math.min(8, slotW * 0.42));
+    html += `
+      <defs>
+        <linearGradient id="pnl-bar-pos" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#26a69a" stop-opacity="0.95"/>
+          <stop offset="100%" stop-color="#26a69a" stop-opacity="0.45"/>
+        </linearGradient>
+        <linearGradient id="pnl-bar-neg" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#ef5350" stop-opacity="0.45"/>
+          <stop offset="100%" stop-color="#ef5350" stop-opacity="0.95"/>
+        </linearGradient>
+      </defs>
+    `;
     _pnlBarsData.forEach((b, i) => {
-      if (Math.abs(b.diff) <= 0.0001) return;
-      const ratio = Math.min(1, Math.abs(b.diff) / maxAbs);
-      const barH = Math.max(4, ratio * availH);
-      const x = padX + i * slotW + (slotW - barW) / 2;
+      const valY = yOf(b.diff);
       const isPos = b.diff >= 0;
-      const y = isPos ? (zeroY - barH) : zeroY;
-      const fill = isPos ? '#10b981' : '#f43f5e';
+      const top = isPos ? valY : zeroY;
+      const barH = Math.max(2, Math.abs(valY - zeroY));
+      const x = padL + i * slotW + (slotW - barW) / 2;
+      const fill = isPos ? 'url(#pnl-bar-pos)' : 'url(#pnl-bar-neg)';
       const isSelected = _selectedPnlBarIdx === i;
       const stroke = isSelected ? '#ffffff' : 'none';
-      const strokeW = isSelected ? '1.5' : '0';
-      html += `<rect class="pnl-bar-rect" data-bar-idx="${i}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${barH.toFixed(1)}" rx="2.5" fill="${fill}" stroke="${stroke}" stroke-width="${strokeW}"/>`;
+      const strokeW = isSelected ? '1.2' : '0';
+      html += `<rect class="pnl-bar-rect" data-bar-idx="${i}" x="${x.toFixed(1)}" y="${top.toFixed(1)}" width="${barW.toFixed(1)}" height="${barH.toFixed(1)}" rx="1.5" fill="${fill}" stroke="${stroke}" stroke-width="${strokeW}"/>`;
     });
   }
 
+  // Right Y-axis current P&L pill badge (Hyperliquid style)
+  const latest = _pnlBarsData[_pnlBarsData.length - 1];
+  const latestY = Math.max(padT + 8, Math.min(padT + plotH - 8, yOf(latest.diff)));
+  const badgeCol = latest.diff >= 0 ? '#26a69a' : '#ef5350';
+  html += `<rect x="${w - padR + 2}" y="${(latestY - 9).toFixed(1)}" width="${padR - 4}" height="18" rx="3" fill="${badgeCol}"/>`;
+  html += `<text x="${w - padR + 6}" y="${(latestY + 3.5).toFixed(1)}" fill="#ffffff" font-size="9.5" font-weight="700" font-family="system-ui, sans-serif">${formatAxisPnl(latest.diff)}</text>`;
+
+  // Bottom X-axis time labels
+  const labelCount = Math.min(5, count);
+  for (let i = 0; i < labelCount; i++) {
+    const idx = Math.min(count - 1, Math.round((i / Math.max(1, labelCount - 1)) * (count - 1)));
+    const lx = _pnlChartMode === 'line'
+      ? padL + (idx / Math.max(1, count - 1)) * plotW
+      : padL + idx * slotW + slotW / 2;
+    const txt = _pnlBarsData[idx]?.timeLabel || '';
+    if (txt) {
+      html += `<text x="${lx.toFixed(1)}" y="${h - 4}" text-anchor="middle" fill="#64748b" font-size="9.5" font-family="system-ui, sans-serif">${txt}</text>`;
+    }
+  }
+
   svg.innerHTML = html;
+
+  // Interactive scrub/click on bars or line
   svg.querySelectorAll('.pnl-bar-rect').forEach(rect => {
     rect.addEventListener('click', () => {
       const idx = Number(rect.getAttribute('data-bar-idx'));
@@ -3009,29 +3173,49 @@ function renderPnlBarChart(fromLiveTick = false) {
 
   if (!fromLiveTick) _selectedPnlBarIdx = null;
 
-  // Realized P&L strictly from real sell operations within the selected period
-  const buckets = Array.from({ length: cfg.buckets }, (_, i) => ({
-    diff: 0,
-    baseCost: 0,
-    timeLabel: formatBarTime(startMs + (i + 1) * bucketMs, _pnlPeriod)
-  }));
+  const p = calcPortfolio();
+  recordPnlSnapshot(p);
 
-  (state.operations || []).forEach(op => {
-    if (op.type !== 'sell' || typeof op.realizedPnl !== 'number') return;
-    const ts = Number(op.timestamp || op.date || 0);
-    if (ts < startMs || ts > now) return;
-    const idx = Math.min(cfg.buckets - 1, Math.max(0, Math.floor((ts - startMs) / bucketMs)));
-    buckets[idx].diff += op.realizedPnl;
-    buckets[idx].baseCost += Math.abs(Number(op.total || 0) - op.realizedPnl);
+  // Trigger async real historical kline reconstruction if cache is stale/missing
+  const cachedHist = _pnlHistCache[_pnlPeriod];
+  if ((!cachedHist || now - cachedHist.ts >= 45000) && state.assets.length > 0) {
+    fetchPortfolioHistoricalPnl(_pnlPeriod);
+  }
+
+  const histPoints = cachedHist ? cachedHist.points : null;
+  const liveHist = (state.pnlHistory || []).filter(pt => pt.t >= startMs && pt.t <= now);
+
+  const buckets = Array.from({ length: cfg.buckets }, (_, i) => {
+    const bucketStart = startMs + i * bucketMs;
+    const bucketEnd = bucketStart + bucketMs;
+    let diff = null;
+    let baseCost = p.totalCost;
+
+    // 1. Prefer real recorded live snapshots in this bucket
+    const inBucket = liveHist.filter(pt => pt.t >= bucketStart && pt.t <= bucketEnd);
+    if (inBucket.length > 0) {
+      const latestPt = inBucket[inBucket.length - 1];
+      diff = latestPt.pnl;
+      baseCost = latestPt.cost || p.totalCost;
+    } else if (histPoints && histPoints[i]) {
+      // 2. Fallback to real market-kline reconstructed P&L for this timestamp
+      diff = histPoints[i].pnl;
+      baseCost = histPoints[i].cost || p.totalCost;
+    }
+
+    return {
+      diff: diff !== null ? diff : p.pnl,
+      baseCost,
+      timeLabel: formatBarTime(bucketEnd, _pnlPeriod)
+    };
   });
 
-  // Current real unrealized P&L from actual held assets
-  const p = calcPortfolio();
-  if (state.assets.length > 0 && Math.abs(p.pnl) > 0.0001) {
+  // Always pin the final bucket to real-time live portfolio P&L
+  if (buckets.length > 0) {
     const lastIdx = buckets.length - 1;
-    buckets[lastIdx].diff += p.pnl;
-    buckets[lastIdx].baseCost += p.totalCost;
-    buckets[lastIdx].timeLabel = 'Поточний портфель';
+    buckets[lastIdx].diff = p.pnl;
+    buckets[lastIdx].baseCost = p.totalCost;
+    buckets[lastIdx].timeLabel = formatBarTime(now, _pnlPeriod);
   }
 
   _pnlBarsData = buckets;
@@ -3072,7 +3256,7 @@ function renderPositionsList(totalValue) {
 }
 
 // ============= ASSET SPARKLINES & EXCHANGE CHART MODAL =============
-const SPARK_CACHE_KEY = 'capital_spark_cache_v2';
+const SPARK_CACHE_KEY = 'capital_spark_cache_v3';
 const SPARK_TTL_MS = 60000;
 let _sparkCache = (() => {
   try {
@@ -3159,7 +3343,8 @@ function drawSparklineSVG(assetId, candles, labelText) {
 
 function updateSparklineLastPoint(a) {
   const sym = resolveSymbol(a);
-  const cacheKey = `${a.category}:${sym || a.id}`;
+  const tf = a.chartTf || '15m';
+  const cacheKey = `${a.category}:${sym || a.id}:${tf}`;
   const entry = _sparkCache[cacheKey];
   if (entry && Array.isArray(entry.candles) && entry.candles.length >= 2) {
     const last = entry.candles[entry.candles.length - 1];
@@ -3176,8 +3361,8 @@ async function fetchExchangeKlines(a, interval = '15m', limit = 32, endTime = nu
 
   if (a.category === 'stocks') {
     if (endTime) return null;
-    const rangeMap = { '15m': '5d', '1h': '1mo', '4h': '3mo', '1d': '1y', '1w': '2y' };
-    const yInterval = interval === '4h' ? '1h' : interval;
+    const rangeMap = { '1m': '1d', '5m': '5d', '15m': '5d', '1h': '1mo', '4h': '3mo', '1d': '1y', '1w': '2y' };
+    const yInterval = interval === '4h' ? '1h' : (interval === '1w' ? '1wk' : interval);
     const yUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?interval=${yInterval}&range=${rangeMap[interval] || '1mo'}`;
     for (const u of [`https://corsproxy.io/?url=${encodeURIComponent(yUrl)}`, `https://api.allorigins.win/raw?url=${encodeURIComponent(yUrl)}`]) {
       try {
@@ -3268,7 +3453,7 @@ async function fetchAssetSparkline(a) {
     if (now - cached.ts < SPARK_TTL_MS || !navigator.onLine) return;
   }
 
-  let candles = await fetchExchangeKlines(a, tf, 32);
+  let candles = await fetchExchangeKlines(a, tf, 48);
   let label = `LIVE • ${tf.toUpperCase()}`;
 
   if (!candles || candles.length < 2) {
@@ -3482,6 +3667,13 @@ function drawExpandedChart() {
   const priceOfY = y => maxP - ((y - padT) / priceH) * totalSpan;
 
   // Grid lines & right Y-axis price scale
+  ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(w - padR, padT);
+  ctx.lineTo(w - padR, padT + priceH);
+  ctx.stroke();
+
   const gridRows = 5;
   ctx.font = '10px system-ui, sans-serif';
   ctx.textAlign = 'left';
@@ -3625,6 +3817,14 @@ async function loadExpandedChart() {
   if (!candles || candles.length < 2) {
     candles = buildFallbackSparkCandles(a);
     _chartNoMoreHistory = true;
+  } else {
+    const sym = resolveSymbol(a);
+    const cacheKey = `${a.category}:${sym || a.id}:${_chartModalTf}`;
+    const sparkCandles = candles.slice(-48);
+    const lbl = `LIVE • ${_chartModalTf.toUpperCase()}`;
+    _sparkCache[cacheKey] = { candles: sparkCandles, label: lbl, ts: Date.now() };
+    saveSparkCache();
+    drawSparklineSVG(a.id, sparkCandles, lbl);
   }
   _chartModalCandles = candles;
   resetExpandedChartView();
@@ -3635,7 +3835,7 @@ function openChartModal(assetId) {
   const a = state.assets.find(x => x.id === assetId);
   if (!a) return;
   _chartModalAssetId = assetId;
-  _chartModalTf = a.chartTf || '1h';
+  _chartModalTf = a.chartTf || '15m';
   document.querySelectorAll('#chart-tf-tabs .chart-tf-btn').forEach(b => {
     b.classList.toggle('active', b.getAttribute('data-tf') === _chartModalTf);
   });
@@ -4385,11 +4585,14 @@ function setupEvents() {
   document.getElementById('btn-save-asset').addEventListener('click', () => {
     const mode = document.getElementById('form-asset-mode').value;
     const id = document.getElementById('form-asset-id').value;
-    const name = document.getElementById('form-name').value.trim();
-    const rawRef = document.getElementById('form-contract').value.trim();
+    const rawName = document.getElementById('form-name').value.trim();
+    const hiddenRef = document.getElementById('form-contract').value.trim();
+    const nameIsContract = /^0x[a-fA-F0-9]{40}$/.test(rawName) || /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(rawName);
+    const rawRef = nameIsContract ? rawName : (hiddenRef || '');
     const isContract = /^0x[a-fA-F0-9]{40}$/.test(rawRef) || /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(rawRef);
     const contract = isContract ? rawRef : '';
-    const ticker = !isContract ? rawRef.toUpperCase() : '';
+    const ticker = !isContract ? (rawRef ? rawRef.toUpperCase() : '') : '';
+    const name = rawName;
     const category = document.getElementById('form-category').value;
     const quantity = parseFloat(document.getElementById('form-quantity').value);
     const price = parseFloat(document.getElementById('form-price').value);
@@ -4668,6 +4871,39 @@ function setupEvents() {
     });
   });
 
+  // P&L interactive hover / touch scrub
+  const pnlSvg = document.getElementById('pnl-bar-svg');
+  if (pnlSvg) {
+    const scrubPnl = (clientX) => {
+      if (!_pnlBarsData || _pnlBarsData.length < 2) return;
+      const rect = pnlSvg.getBoundingClientRect();
+      const padL = 8, padR = 60;
+      const plotW = Math.max(1, rect.width - padL - padR);
+      const rel = Math.max(0, Math.min(1, (clientX - rect.left - padL) / plotW));
+      const idx = Math.round(rel * (_pnlBarsData.length - 1));
+      if (idx !== _selectedPnlBarIdx) {
+        _selectedPnlBarIdx = idx;
+        drawPnlBarChartSVG();
+      }
+    };
+    pnlSvg.addEventListener('mousemove', (e) => scrubPnl(e.clientX));
+    pnlSvg.addEventListener('mouseleave', () => {
+      if (_selectedPnlBarIdx !== null) {
+        _selectedPnlBarIdx = null;
+        drawPnlBarChartSVG();
+      }
+    });
+    pnlSvg.addEventListener('touchmove', (e) => {
+      if (e.touches.length === 1) scrubPnl(e.touches[0].clientX);
+    }, { passive: true });
+    pnlSvg.addEventListener('touchend', () => {
+      if (_selectedPnlBarIdx !== null) {
+        _selectedPnlBarIdx = null;
+        drawPnlBarChartSVG();
+      }
+    });
+  }
+
   // Expanded Exchange Chart timeframe switcher & crosshair
   document.querySelectorAll('#chart-tf-tabs .chart-tf-btn').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -4681,6 +4917,8 @@ function setupEvents() {
       if (a) {
         a.chartTf = tf;
         saveState();
+        const lblEl = document.querySelector(`[data-spark-label="${a.id}"]`);
+        if (lblEl) lblEl.textContent = `LIVE • ${tf.toUpperCase()}`;
         fetchAssetSparkline(a);
       }
       loadExpandedChart();
@@ -4703,7 +4941,7 @@ function setupEvents() {
 
     const isOverPriceAxis = (clientX) => {
       const rect = expCanvas.getBoundingClientRect();
-      return (clientX - rect.left) >= (rect.width - 72);
+      return (clientX - rect.left) >= (rect.width - 78);
     };
 
     const updateHover = (clientX, clientY) => {
@@ -4791,22 +5029,43 @@ function setupEvents() {
     expCanvas.addEventListener('dblclick', () => resetExpandedChartView());
 
     expCanvas.addEventListener('touchstart', (e) => {
+      if (_chartModalCandles.length < 2) return;
       if (e.touches.length === 1) {
-        dragging = true;
-        dragStartX = e.touches[0].clientX;
-        dragStartView = _chartViewStart;
-        pinchDist = 0;
+        if (isOverPriceAxis(e.touches[0].clientX)) {
+          e.preventDefault();
+          scalingY = true;
+          dragging = false;
+          scaleStartY = e.touches[0].clientY;
+          scaleStartVal = _chartPriceScale;
+          pinchDist = 0;
+        } else {
+          scalingY = false;
+          dragging = true;
+          dragStartX = e.touches[0].clientX;
+          dragStartView = _chartViewStart;
+          pinchDist = 0;
+        }
       } else if (e.touches.length === 2) {
         dragging = false;
+        scalingY = false;
         pinchDist = Math.hypot(
           e.touches[0].clientX - e.touches[1].clientX,
           e.touches[0].clientY - e.touches[1].clientY
         );
       }
-    }, { passive: true });
+    }, { passive: false });
 
     expCanvas.addEventListener('touchmove', (e) => {
+      if (_chartModalCandles.length < 2) return;
+      if (e.touches.length === 1 && scalingY) {
+        e.preventDefault();
+        const dy = e.touches[0].clientY - scaleStartY;
+        _chartPriceScale = Math.max(0.2, Math.min(5.0, scaleStartVal * Math.exp(dy * 0.009)));
+        drawExpandedChart();
+        return;
+      }
       if (e.touches.length === 1 && dragging) {
+        e.preventDefault();
         const rect = expCanvas.getBoundingClientRect();
         const plotW = Math.max(1, rect.width - 82);
         const pxPerCandle = plotW / Math.max(1, _chartViewCount);
@@ -4820,6 +5079,7 @@ function setupEvents() {
         }
         updateHover(e.touches[0].clientX, e.touches[0].clientY);
       } else if (e.touches.length === 2 && pinchDist > 0) {
+        e.preventDefault();
         const newDist = Math.hypot(
           e.touches[0].clientX - e.touches[1].clientX,
           e.touches[0].clientY - e.touches[1].clientY
@@ -4830,9 +5090,10 @@ function setupEvents() {
           zoomExpandedChart(factor, 0.5);
         }
       }
-    }, { passive: true });
+    }, { passive: false });
 
     expCanvas.addEventListener('touchend', () => {
+      scalingY = false;
       dragging = false;
       pinchDist = 0;
     });
@@ -4872,9 +5133,9 @@ function setupEvents() {
   // Form auto-calc
   setupFormCalc();
 
-  // Contract / Ticker / Stock auto-lookup in Add/Edit modal
+  // Contract / Ticker / Stock auto-lookup in Add/Edit modal (unified into form-name)
   let _lookupTimer = null;
-  const runAutoLookup = async (source) => {
+  const runAutoLookup = async () => {
     const nameEl = document.getElementById('form-name');
     const refEl = document.getElementById('form-contract');
     const catEl = document.getElementById('form-category');
@@ -4882,21 +5143,27 @@ function setupEvents() {
     const statusEl = document.getElementById('form-lookup-status');
     if (!nameEl || !refEl || !catEl || !statusEl) return;
 
-    const raw = (source === 'contract' ? refEl.value : nameEl.value).trim();
-    if (!raw || raw.length < 2 || !navigator.onLine) return;
+    const raw = nameEl.value.trim();
+    if (!raw || raw.length < 2) {
+      refEl.value = '';
+      statusEl.textContent = 'Введіть назву, тікер або адресу контракту для автопошуку ціни';
+      return;
+    }
+    if (!navigator.onLine) return;
 
     const isContract = /^0x[a-fA-F0-9]{40}$/.test(raw) || /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(raw);
     if (isContract) {
+      refEl.value = raw;
       statusEl.textContent = 'Пошук токена за контрактом…';
       const tok = await fetchDexScreenerToken(raw);
       if (tok) {
         catEl.value = 'crypto';
         refEl.value = tok.contract;
-        if (source === 'name' || !nameEl.value.trim()) nameEl.value = tok.symbol || tok.name;
+        nameEl.value = tok.symbol || tok.name;
         if (priceEl && !priceEl.value) priceEl.value = tok.price;
         statusEl.textContent = `Знайдено: ${tok.name} (${tok.symbol}) — $${fmt(tok.price)}`;
       } else {
-        statusEl.textContent = 'Контракт не знайдено на DEX';
+        statusEl.textContent = 'Контракт збережено (не знайдено на DEX)';
       }
       return;
     }
@@ -4907,7 +5174,6 @@ function setupEvents() {
       if (found && found.symbol) {
         catEl.value = 'stocks';
         refEl.value = found.symbol;
-        if (source === 'contract' && !nameEl.value.trim()) nameEl.value = found.name;
         const p = await fetchStockPrice(found.symbol);
         if (p > 0) {
           if (priceEl && !priceEl.value) priceEl.value = p;
@@ -4916,17 +5182,17 @@ function setupEvents() {
           statusEl.textContent = `Тікер: ${found.symbol}`;
         }
       } else {
+        refEl.value = '';
         statusEl.textContent = 'Перевірте тікер або введіть вручну';
       }
+    } else {
+      refEl.value = '';
+      statusEl.textContent = 'Введіть назву, тікер або адресу контракту для автопошуку ціни';
     }
   };
   document.getElementById('form-name')?.addEventListener('input', () => {
     clearTimeout(_lookupTimer);
-    _lookupTimer = setTimeout(() => runAutoLookup('name'), 500);
-  });
-  document.getElementById('form-contract')?.addEventListener('input', () => {
-    clearTimeout(_lookupTimer);
-    _lookupTimer = setTimeout(() => runAutoLookup('contract'), 450);
+    _lookupTimer = setTimeout(() => runAutoLookup(), 450);
   });
 }
 
