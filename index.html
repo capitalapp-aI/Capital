@@ -85,12 +85,12 @@ a:hover{color:var(--text)}
   box-sizing:border-box;
 }
 .bottom-nav .nav-item{
-  flex-direction:column;gap:3px;padding:6px 4px;font-size:10px;
+  flex-direction:column;gap:3px;padding:6px 2px;font-size:9.5px;
   min-width:0;flex:1;justify-content:center;align-items:center;border-radius:var(--radius-sm);
   height:100%;
 }
-.bottom-nav .nav-item svg{width:21px;height:21px}
-.bottom-nav .nav-item span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:64px}
+.bottom-nav .nav-item svg{width:19px;height:19px}
+.bottom-nav .nav-item span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60px}
 
 /* ===== MAIN CONTENT ===== */
 .main{
@@ -549,6 +549,117 @@ textarea.form-control{resize:vertical;min-height:60px}
   .crypto-history-summary{grid-template-columns:repeat(2,1fr)}
 }
 
+/* ===== HOME / WELCOME SPLASH SCREEN WITH LIVE PLANET ===== */
+.home-stage{
+  min-height:calc(100dvh - 48px);
+  display:flex;flex-direction:column;align-items:center;justify-content:space-between;
+  padding:4px 0 8px;gap:12px;position:relative;overflow:hidden;
+}
+.home-topbar{
+  width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  position:relative;z-index:3;
+}
+.home-clock-pill{
+  display:inline-flex;align-items:center;gap:8px;padding:6px 14px;
+  border-radius:999px;font-size:12px;font-weight:700;color:var(--text);
+  background:rgba(20,25,38,.65);backdrop-filter:blur(12px);
+  border:1px solid rgba(255,255,255,.12);letter-spacing:.6px;
+}
+.home-hero{
+  flex:1;position:relative;width:100%;display:flex;flex-direction:column;
+  align-items:center;justify-content:flex-end;text-align:center;
+  min-height:480px;padding-bottom:8px;
+}
+.home-planet-wrap{
+  position:absolute;top:44%;left:50%;transform:translate(-50%,-50%);
+  width:min(70dvh,640px);height:min(70dvh,640px);
+  display:flex;align-items:center;justify-content:center;z-index:1;
+}
+.home-planet-glow{
+  position:absolute;inset:6%;border-radius:50%;pointer-events:none;
+  background:
+    radial-gradient(circle at 38% 35%, rgba(56,189,248,.24) 0%, rgba(99,102,241,.22) 38%, rgba(16,185,129,.08) 58%, transparent 74%);
+  filter:blur(28px);
+}
+#home-planet-canvas{
+  width:100%;height:100%;display:block;cursor:grab;position:relative;z-index:1;touch-action:none;
+}
+#home-planet-canvas:active{cursor:grabbing}
+.home-hud-card{
+  position:relative;z-index:2;width:100%;max-width:520px;
+  padding:20px 24px 18px;border-radius:22px;
+  background:linear-gradient(180deg, rgba(16,22,38,.58) 0%, rgba(11,15,26,.84) 100%);
+  backdrop-filter:blur(22px) saturate(145%);-webkit-backdrop-filter:blur(22px) saturate(145%);
+  border:1px solid rgba(255,255,255,.14);
+  box-shadow:0 24px 60px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.14);
+  display:flex;flex-direction:column;align-items:center;gap:12px;
+}
+.home-eyebrow{
+  display:inline-flex;align-items:center;gap:7px;padding:4px 11px;border-radius:999px;
+  font-size:10px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;
+  color:#a5b4fc;background:rgba(99,102,241,.14);border:1px solid rgba(99,102,241,.3);
+}
+.home-eyebrow-dot{width:6px;height:6px;border-radius:50%;background:#38bdf8;box-shadow:0 0 8px #38bdf8}
+.home-brand h2{
+  font-size:38px;font-weight:900;letter-spacing:10px;text-transform:uppercase;line-height:1.08;
+  background:linear-gradient(135deg,#ffffff 10%,#c7d2fe 52%,#38bdf8 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  margin-bottom:4px;
+}
+.home-brand p{
+  font-size:11px;letter-spacing:3.2px;text-transform:uppercase;color:var(--text-sec);font-weight:700;
+}
+.home-portfolio-pill{
+  display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;
+  padding:8px 16px;border-radius:999px;width:100%;
+  background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);
+  font-size:12.5px;color:var(--text-sec);
+}
+.home-portfolio-pill b{color:#fff;font-weight:700}
+.home-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;width:100%;margin-top:2px}
+.home-cta-primary{
+  padding:11px 22px;border-radius:12px;font-size:13.5px;font-weight:700;
+  background:linear-gradient(135deg,#6366f1 0%,#4f46e5 55%,#38bdf8 135%);
+  box-shadow:0 8px 24px rgba(99,102,241,.38);border:1px solid rgba(255,255,255,.18);
+}
+.home-cta-primary:hover{transform:translateY(-1px);box-shadow:0 10px 28px rgba(99,102,241,.5)}
+.home-cta-secondary{
+  padding:11px 18px;border-radius:12px;font-size:13.5px;font-weight:600;
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);color:#fff;
+}
+.home-cta-secondary:hover{background:rgba(255,255,255,.11);border-color:rgba(255,255,255,.25)}
+.home-sections-dock{
+  position:relative;z-index:3;
+  width:100%;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;
+  padding-top:10px;border-top:1px solid rgba(255,255,255,.08);
+}
+.home-dock-btn{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  padding:11px 8px;border-radius:14px;cursor:pointer;
+  background:rgba(27,34,52,.72);backdrop-filter:blur(12px);
+  border:1px solid rgba(255,255,255,.1);color:var(--text-sec);
+  font-size:12px;font-weight:600;font-family:inherit;transition:all .16s;
+}
+.home-dock-btn svg{width:19px;height:19px;color:var(--cyan);transition:transform .16s}
+.home-dock-btn:hover{border-color:rgba(99,102,241,.5);color:#fff;transform:translateY(-2px);background:rgba(99,102,241,.14)}
+.home-dock-btn:hover svg{transform:scale(1.08)}
+@media(max-width:900px){
+  .home-sections-dock{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:768px){
+  .home-stage{min-height:calc(100dvh - var(--bottom-h) - 34px);gap:8px;padding:0}
+  .home-hero{min-height:0;justify-content:flex-end;padding-bottom:6px}
+  .home-planet-wrap{
+    top:36%;
+    width:min(106vw,440px);height:min(106vw,440px);
+  }
+  .home-hud-card{padding:16px 16px 14px;border-radius:20px;gap:10px}
+  .home-brand h2{font-size:28px;letter-spacing:7px}
+  .home-brand p{font-size:10px;letter-spacing:2.4px}
+  .home-cta-primary,.home-cta-secondary{flex:1;min-width:140px;justify-content:center;padding:10px 14px;font-size:13px}
+  .home-sections-dock{display:none}
+}
+
 /* ===== RESPONSIVE ===== */
 @media(max-width:1024px){
   .kpi-row{grid-template-columns:1fr 1fr 1fr}
@@ -601,14 +712,18 @@ textarea.form-control{resize:vertical;min-height:60px}
 
 <!-- ===== SIDEBAR NAVIGATION (DESKTOP) ===== -->
 <nav class="sidebar" id="sidebar">
-  <div class="sidebar-logo">
+  <div class="sidebar-logo" onclick="switchTab('home')" style="cursor:pointer" title="На головний екран">
     <h1>CAPITAL</h1>
     <small>ІНВЕСТ-ТЕРМІНАЛ</small>
   </div>
   <div class="sidebar-nav">
-    <button class="nav-item active" data-tab="dashboard">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    <button class="nav-item active" data-tab="home">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
       <span>Головна</span>
+    </button>
+    <button class="nav-item" data-tab="dashboard">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+      <span>Панель інвестора</span>
     </button>
     <button class="nav-item" data-tab="crypto">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v2m0 8v2"/><path d="M9 10h4.5a2 2 0 0 1 0 4H9V10zm0 4h5a2 2 0 0 1 0 4H9v-4z"/></svg>
@@ -636,9 +751,13 @@ textarea.form-control{resize:vertical;min-height:60px}
 
 <!-- ===== BOTTOM NAVIGATION (MOBILE) ===== -->
 <nav class="bottom-nav" id="bottom-nav">
-  <button class="nav-item active" data-tab="dashboard">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+  <button class="nav-item active" data-tab="home">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
     <span>Головна</span>
+  </button>
+  <button class="nav-item" data-tab="dashboard">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+    <span>Панель</span>
   </button>
   <button class="nav-item" data-tab="crypto">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v2m0 8v2"/><path d="M9 10h4.5a2 2 0 0 1 0 4H9V10zm0 4h5a2 2 0 0 1 0 4H9v-4z"/></svg>
@@ -665,10 +784,68 @@ textarea.form-control{resize:vertical;min-height:60px}
 <!-- ===== MAIN CONTENT ===== -->
 <main class="main" id="main-content">
 
+  <!-- ========== HOME / SPLASH ========== -->
+  <section class="section active" id="section-home">
+    <div class="home-stage">
+      <div class="home-topbar">
+        <span class="live-badge online" id="home-live-badge"><span class="live-dot"></span><span>LIVE РИНОК</span></span>
+        <span class="home-clock-pill tabular" id="home-live-clock">--:--:--</span>
+      </div>
+
+      <div class="home-hero">
+        <div class="home-planet-wrap">
+          <div class="home-planet-glow"></div>
+          <canvas id="home-planet-canvas" aria-label="Інтерактивна 3D-планета"></canvas>
+        </div>
+        <div class="home-hud-card">
+          <div class="home-eyebrow"><span class="home-eyebrow-dot"></span>Твій капітал у реальному часі</div>
+          <div class="home-brand">
+            <h2>CAPITAL</h2>
+            <p>Глобальний інвестиційний термінал</p>
+          </div>
+          <div class="home-portfolio-pill tabular" id="home-portfolio-pill">
+            <span>Завантаження портфеля…</span>
+          </div>
+          <div class="home-actions">
+            <button type="button" class="btn btn-primary home-cta-primary" onclick="switchTab('dashboard')">Відкрити панель →</button>
+            <button type="button" class="btn btn-secondary home-cta-secondary" onclick="openAddModal('crypto')">+ Додати актив</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="home-sections-dock">
+        <button type="button" class="home-dock-btn" onclick="switchTab('dashboard')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+          <span>Панель</span>
+        </button>
+        <button type="button" class="home-dock-btn" onclick="switchTab('crypto')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v2m0 8v2"/><path d="M9 10h4.5a2 2 0 0 1 0 4H9V10zm0 4h5a2 2 0 0 1 0 4H9v-4z"/></svg>
+          <span>Крипто</span>
+        </button>
+        <button type="button" class="home-dock-btn" onclick="switchTab('stocks')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+          <span>Акції / Метали</span>
+        </button>
+        <button type="button" class="home-dock-btn" onclick="switchTab('operations')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="12" y2="16"/></svg>
+          <span>Операції</span>
+        </button>
+        <button type="button" class="home-dock-btn" onclick="switchTab('analytics')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
+          <span>Аналітика</span>
+        </button>
+        <button type="button" class="home-dock-btn" onclick="switchTab('settings')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>Налаштування</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
   <!-- ========== DASHBOARD ========== -->
-  <section class="section active" id="section-dashboard">
+  <section class="section" id="section-dashboard">
     <div class="section-header">
-      <div class="section-title">📊 Панель інвестора</div>
+      <div class="section-title">Панель інвестора</div>
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
         <span class="live-badge" id="live-status-badge"><span class="live-dot"></span><span id="live-status-text">LIVE</span></span>
         <button class="btn btn-primary btn-sm" id="btn-refresh-prices">
@@ -2637,6 +2814,7 @@ function updateLiveUI(changes = {}) {
   updateSectionKpis('stocks', a => a.category !== 'crypto');
   renderPieChart(p);
   renderPnlBarChart(true);
+  updateHomeSummary(p);
 
   // Update individual asset cards & position rows in-place
   for (const a of state.assets) {
@@ -2727,6 +2905,27 @@ function renderDashboard() {
 
   // Positions list
   renderPositionsList(p.totalValue);
+  updateHomeSummary(p);
+}
+
+function updateHomeSummary(p = null) {
+  const pill = document.getElementById('home-portfolio-pill');
+  if (!pill) return;
+  const data = p || calcPortfolio();
+  if (!state.assets || state.assets.length === 0) {
+    pill.innerHTML = `<span>Активи ще не додано</span><span>•</span><span>Готовий до роботи</span>`;
+    return;
+  }
+  const pnlPct = data.totalCost > 0 ? (data.pnl / data.totalCost) * 100 : 0;
+  const cls = data.pnl >= 0 ? 'pnl-positive' : 'pnl-negative';
+  const sign = data.pnl >= 0 ? '+' : '-';
+  const pctSign = data.pnl >= 0 ? '+' : '';
+  pill.innerHTML = `
+    <span>Портфель: <b>$${fmt(data.totalValue, 2)}</b></span>
+    <span>•</span>
+    <span class="${cls}">P&L: <b>${sign}$${fmt(Math.abs(data.pnl), 2)} (${pctSign}${pnlPct.toFixed(2)}%)</b></span>
+    <span>•</span>
+    <span>Активів: <b>${state.assets.length}</b></span>`;
 }
 
 function renderCategoryStat(key, data) {
@@ -5136,6 +5335,406 @@ function showToast(msg, type) {
   _toastTimer = setTimeout(() => { el.classList.remove('show'); }, 3000);
 }
 
+// ============= HOME LIVE ROTATING 3D PLANET =============
+let _planetRaf = null;
+let _planetClockTimer = null;
+let _planetRotLon = 0.4;
+let _planetTiltLat = 0.28;
+let _planetDrag = { active: false, lastX: 0, lastY: 0, velLon: 0 };
+let _planetInited = false;
+
+// Stylized continent dot-grid regions [latDeg, lonDeg]
+const PLANET_CONTINENT_BOXES = [
+  // North America
+  [48, -125, 68, -65], [32, -120, 48, -75], [18, -105, 32, -85],
+  // South America
+  [0, -78, 12, -50], [-22, -72, 0, -38], [-50, -74, -22, -55],
+  // Europe
+  [36, -10, 60, 35], [55, 5, 70, 40],
+  // Africa
+  [12, -16, 35, 35], [-15, 10, 12, 46], [-34, 15, -15, 38],
+  // Asia
+  [35, 35, 68, 135], [20, 60, 42, 122], [8, 95, 24, 110], [30, 130, 45, 145],
+  // Australia
+  [-38, 114, -12, 152]
+];
+
+const PLANET_LAND_POINTS = (() => {
+  const pts = [];
+  for (let lat = -60; lat <= 72; lat += 2.8) {
+    for (let lon = -176; lon <= 176; lon += 3.2) {
+      let inside = false;
+      for (let i = 0; i < PLANET_CONTINENT_BOXES.length; i++) {
+        const [minLat, minLon, maxLat, maxLon] = PLANET_CONTINENT_BOXES[i];
+        if (lat >= minLat && lat <= maxLat && lon >= minLon && lon <= maxLon) {
+          // Organic coastline wave mask
+          const mask = Math.sin(lat * 0.21 + lon * 0.13) + Math.cos(lon * 0.17 - lat * 0.11);
+          if (mask > -0.45) { inside = true; break; }
+        }
+      }
+      if (inside) pts.push({ lat: lat * Math.PI / 180, lon: lon * Math.PI / 180 });
+    }
+  }
+  return pts;
+})();
+
+const PLANET_HUBS = [
+  { lat: 50.45 * Math.PI / 180, lon: 30.52 * Math.PI / 180 },  // Kyiv
+  { lat: 51.50 * Math.PI / 180, lon: -0.12 * Math.PI / 180 },  // London
+  { lat: 40.71 * Math.PI / 180, lon: -74.00 * Math.PI / 180 }, // New York
+  { lat: 35.68 * Math.PI / 180, lon: 139.69 * Math.PI / 180 }, // Tokyo
+  { lat: 1.35 * Math.PI / 180,  lon: 103.82 * Math.PI / 180 }, // Singapore
+  { lat: 25.20 * Math.PI / 180, lon: 55.27 * Math.PI / 180 }   // Dubai
+];
+
+const PLANET_ARCS = [
+  [0, 1], [1, 2], [0, 5], [5, 4], [4, 3], [2, 3]
+];
+
+const PLANET_STARS = Array.from({ length: 75 }, (_, i) => ({
+  x: ((i * 73 + 19) % 100) / 100,
+  y: ((i * 41 + 37) % 100) / 100,
+  r: 0.6 + ((i * 17) % 10) * 0.13,
+  phase: i * 0.7
+}));
+
+function projectSpherePoint(lat, lon, rotLon, tiltLat, r, cx, cy) {
+  const lambda = lon + rotLon;
+  const cosLat = Math.cos(lat);
+  const x0 = cosLat * Math.sin(lambda);
+  const y0 = Math.sin(lat);
+  const z0 = cosLat * Math.cos(lambda);
+
+  const cosT = Math.cos(tiltLat);
+  const sinT = Math.sin(tiltLat);
+  const y1 = y0 * cosT - z0 * sinT;
+  const z1 = y0 * sinT + z0 * cosT;
+
+  return { x: cx + x0 * r, y: cy - y1 * r, z: z1 };
+}
+
+function drawHomePlanetFrame(nowMs) {
+  const canvas = document.getElementById('home-planet-canvas');
+  if (!canvas) return;
+  const wrap = canvas.parentElement;
+  const size = Math.max(280, Math.min(720, wrap?.clientWidth || 480));
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+  if (canvas.width !== Math.round(size * dpr) || canvas.height !== Math.round(size * dpr)) {
+    canvas.width = Math.round(size * dpr);
+    canvas.height = Math.round(size * dpr);
+  }
+
+  const ctx = canvas.getContext('2d');
+  ctx.save();
+  ctx.scale(dpr, dpr);
+  ctx.clearRect(0, 0, size, size);
+
+  const cx = size / 2;
+  const cy = size / 2;
+  const R = size * 0.41;
+  const tSec = nowMs * 0.001;
+
+  // Starfield
+  PLANET_STARS.forEach(s => {
+    const sx = s.x * size;
+    const sy = s.y * size;
+    const dx = sx - cx, dy = sy - cy;
+    if (dx * dx + dy * dy < (R + 10) * (R + 10)) return;
+    const alpha = 0.22 + 0.55 * (0.5 + 0.5 * Math.sin(tSec * 1.8 + s.phase));
+    ctx.fillStyle = `rgba(226,232,240,${alpha.toFixed(2)})`;
+    ctx.beginPath();
+    ctx.arc(sx, sy, s.r, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  const drawOrbitRing = (frontHalf, ringScale, tiltRad, speed, colorFront, colorBack, satColors) => {
+    const steps = 110;
+    const ringR = R * ringScale;
+    ctx.save();
+    ctx.beginPath();
+    let started = false;
+    for (let i = 0; i <= steps; i++) {
+      const a = (i / steps) * Math.PI * 2;
+      const rx = Math.cos(a) * ringR;
+      const ry0 = Math.sin(a) * ringR * 0.24;
+      const rz0 = Math.sin(a) * ringR;
+      const px = rx * Math.cos(tiltRad) - ry0 * Math.sin(tiltRad);
+      const py = rx * Math.sin(tiltRad) + ry0 * Math.cos(tiltRad);
+      const isFront = rz0 >= 0;
+      if (isFront === frontHalf) {
+        if (!started) { ctx.moveTo(cx + px, cy + py); started = true; }
+        else ctx.lineTo(cx + px, cy + py);
+      } else {
+        started = false;
+      }
+    }
+    ctx.strokeStyle = frontHalf ? colorFront : colorBack;
+    ctx.lineWidth = frontHalf ? 1.6 : 1;
+    ctx.stroke();
+
+    satColors.forEach((col, idx) => {
+      const a = tSec * speed + idx * Math.PI * 0.9;
+      const rx = Math.cos(a) * ringR;
+      const ry0 = Math.sin(a) * ringR * 0.24;
+      const rz0 = Math.sin(a) * ringR;
+      if ((rz0 >= 0) === frontHalf) {
+        const px = cx + rx * Math.cos(tiltRad) - ry0 * Math.sin(tiltRad);
+        const py = cy + rx * Math.sin(tiltRad) + ry0 * Math.cos(tiltRad);
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.arc(px, py, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 0.28;
+        ctx.beginPath();
+        ctx.arc(px, py, 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+    });
+    ctx.restore();
+  };
+
+  // Back orbital rings
+  drawOrbitRing(false, 1.24, -0.32, 0.55, 'rgba(56,189,248,0.45)', 'rgba(99,102,241,0.16)', ['#38bdf8', '#10b981']);
+  drawOrbitRing(false, 1.15, 0.26, -0.38, 'rgba(129,140,248,0.32)', 'rgba(129,140,248,0.10)', ['#a5b4fc']);
+
+  // Outer atmospheric halo
+  const haloGrad = ctx.createRadialGradient(cx, cy, R * 0.9, cx, cy, R * 1.16);
+  haloGrad.addColorStop(0, 'rgba(56,189,248,0.22)');
+  haloGrad.addColorStop(0.55, 'rgba(99,102,241,0.12)');
+  haloGrad.addColorStop(1, 'rgba(99,102,241,0)');
+  ctx.fillStyle = haloGrad;
+  ctx.beginPath();
+  ctx.arc(cx, cy, R * 1.16, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Planet sphere body with directional volumetric shading
+  const sphereGrad = ctx.createRadialGradient(cx - R * 0.36, cy - R * 0.36, R * 0.08, cx, cy, R * 1.05);
+  sphereGrad.addColorStop(0, '#334a85');
+  sphereGrad.addColorStop(0.42, '#172344');
+  sphereGrad.addColorStop(0.78, '#0c1226');
+  sphereGrad.addColorStop(1, '#050811');
+  ctx.fillStyle = sphereGrad;
+  ctx.beginPath();
+  ctx.arc(cx, cy, R, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Clip inside planet for meridians, parallels, continents, arcs, hubs
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, R - 0.5, 0, Math.PI * 2);
+  ctx.clip();
+
+  // Subtle wireframe meridians
+  ctx.strokeStyle = 'rgba(129,140,248,0.14)';
+  ctx.lineWidth = 0.85;
+  for (let m = 0; m < 14; m++) {
+    const lon = (m / 14) * Math.PI * 2;
+    ctx.beginPath();
+    let pen = false;
+    for (let latDeg = -84; latDeg <= 84; latDeg += 6) {
+      const p = projectSpherePoint(latDeg * Math.PI / 180, lon, _planetRotLon, _planetTiltLat, R, cx, cy);
+      if (p.z > -0.05) {
+        if (!pen) { ctx.moveTo(p.x, p.y); pen = true; }
+        else ctx.lineTo(p.x, p.y);
+      } else {
+        pen = false;
+      }
+    }
+    ctx.stroke();
+  }
+
+  // Subtle parallels
+  for (let latDeg = -60; latDeg <= 60; latDeg += 20) {
+    const lat = latDeg * Math.PI / 180;
+    ctx.beginPath();
+    let pen = false;
+    for (let lonDeg = -180; lonDeg <= 180; lonDeg += 6) {
+      const p = projectSpherePoint(lat, lonDeg * Math.PI / 180, _planetRotLon, _planetTiltLat, R, cx, cy);
+      if (p.z > -0.05) {
+        if (!pen) { ctx.moveTo(p.x, p.y); pen = true; }
+        else ctx.lineTo(p.x, p.y);
+      } else {
+        pen = false;
+      }
+    }
+    ctx.stroke();
+  }
+
+  // High-density continent landmass dots
+  const dotBase = Math.max(1.0, R * 0.0055);
+  for (let i = 0; i < PLANET_LAND_POINTS.length; i++) {
+    const pt = PLANET_LAND_POINTS[i];
+    const p = projectSpherePoint(pt.lat, pt.lon, _planetRotLon, _planetTiltLat, R, cx, cy);
+    if (p.z <= 0) continue;
+    const alpha = Math.min(0.95, 0.2 + p.z * 0.78);
+    ctx.fillStyle = p.z > 0.55
+      ? `rgba(125,211,252,${alpha.toFixed(2)})`
+      : `rgba(56,189,248,${alpha.toFixed(2)})`;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, dotBase + p.z * dotBase * 0.85, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Global network arcs with moving data pulses
+  PLANET_ARCS.forEach(([iA, iB], arcIdx) => {
+    const hA = PLANET_HUBS[iA];
+    const hB = PLANET_HUBS[iB];
+    const steps = 22;
+    const arcPts = [];
+    for (let s = 0; s <= steps; s++) {
+      const f = s / steps;
+      const lat = hA.lat + (hB.lat - hA.lat) * f;
+      let dLon = hB.lon - hA.lon;
+      if (dLon > Math.PI) dLon -= Math.PI * 2;
+      if (dLon < -Math.PI) dLon += Math.PI * 2;
+      const lon = hA.lon + dLon * f;
+      const lift = 1 + Math.sin(f * Math.PI) * 0.07;
+      arcPts.push(projectSpherePoint(lat, lon, _planetRotLon, _planetTiltLat, R * lift, cx, cy));
+    }
+
+    ctx.beginPath();
+    let pen = false;
+    for (let s = 0; s < arcPts.length; s++) {
+      const p = arcPts[s];
+      if (p.z > 0.02) {
+        if (!pen) { ctx.moveTo(p.x, p.y); pen = true; }
+        else ctx.lineTo(p.x, p.y);
+      } else {
+        pen = false;
+      }
+    }
+    ctx.strokeStyle = 'rgba(16,185,129,0.42)';
+    ctx.lineWidth = 1.25;
+    ctx.stroke();
+
+    const pulsePos = ((tSec * 0.55 + arcIdx * 0.23) % 1) * steps;
+    const pIdx = Math.min(steps - 1, Math.floor(pulsePos));
+    const frac = pulsePos - pIdx;
+    const p0 = arcPts[pIdx];
+    const p1 = arcPts[pIdx + 1];
+    if (p0.z > 0.05 && p1.z > 0.05) {
+      const px = p0.x + (p1.x - p0.x) * frac;
+      const py = p0.y + (p1.y - p0.y) * frac;
+      ctx.fillStyle = '#34d399';
+      ctx.beginPath();
+      ctx.arc(px, py, 2.3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  });
+
+  // Financial hub beacons
+  PLANET_HUBS.forEach((hub, idx) => {
+    const p = projectSpherePoint(hub.lat, hub.lon, _planetRotLon, _planetTiltLat, R, cx, cy);
+    if (p.z <= 0.1) return;
+    const pulse = 0.5 + 0.5 * Math.sin(tSec * 3.2 + idx * 1.1);
+    ctx.fillStyle = `rgba(16,185,129,${(0.2 + 0.28 * pulse).toFixed(2)})`;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 5.5 + pulse * 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#34d399';
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 2.6, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // Inner Fresnel atmosphere glow
+  const fresnel = ctx.createRadialGradient(cx, cy, R * 0.68, cx, cy, R);
+  fresnel.addColorStop(0, 'rgba(56,189,248,0)');
+  fresnel.addColorStop(0.82, 'rgba(56,189,248,0.08)');
+  fresnel.addColorStop(1, 'rgba(99,102,241,0.34)');
+  ctx.fillStyle = fresnel;
+  ctx.beginPath();
+  ctx.arc(cx, cy, R, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+
+  // Crisp glowing atmosphere border
+  ctx.strokeStyle = 'rgba(125,211,252,0.45)';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.arc(cx, cy, R, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Front orbital rings
+  drawOrbitRing(true, 1.24, -0.32, 0.55, 'rgba(56,189,248,0.45)', 'rgba(99,102,241,0.16)', ['#38bdf8', '#10b981']);
+  drawOrbitRing(true, 1.15, 0.26, -0.38, 'rgba(129,140,248,0.32)', 'rgba(129,140,248,0.10)', ['#a5b4fc']);
+
+  ctx.restore();
+}
+
+function initHomePlanetInteractions() {
+  if (_planetInited) return;
+  const canvas = document.getElementById('home-planet-canvas');
+  if (!canvas) return;
+  _planetInited = true;
+
+  canvas.addEventListener('pointerdown', (e) => {
+    _planetDrag.active = true;
+    _planetDrag.lastX = e.clientX;
+    _planetDrag.lastY = e.clientY;
+    _planetDrag.velLon = 0;
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!_planetDrag.active) return;
+    const dx = e.clientX - _planetDrag.lastX;
+    const dy = e.clientY - _planetDrag.lastY;
+    _planetDrag.lastX = e.clientX;
+    _planetDrag.lastY = e.clientY;
+    _planetRotLon += dx * 0.008;
+    _planetDrag.velLon = dx * 0.008;
+    _planetTiltLat = Math.max(-0.85, Math.min(0.85, _planetTiltLat + dy * 0.006));
+  });
+  const endDrag = () => { _planetDrag.active = false; };
+  canvas.addEventListener('pointerup', endDrag);
+  canvas.addEventListener('pointercancel', endDrag);
+}
+
+function updateHomeClock() {
+  const el = document.getElementById('home-live-clock');
+  if (el) el.textContent = fmtClock(Date.now());
+}
+
+function startHomePlanet() {
+  initHomePlanetInteractions();
+  updateHomeClock();
+  if (!_planetClockTimer) {
+    _planetClockTimer = setInterval(updateHomeClock, 1000);
+  }
+  if (_planetRaf) return;
+  let lastTs = performance.now();
+  const loop = (ts) => {
+    const homeSec = document.getElementById('section-home');
+    if (!homeSec || !homeSec.classList.contains('active') || document.hidden) {
+      _planetRaf = null;
+      return;
+    }
+    const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
+    lastTs = ts;
+    if (!_planetDrag.active) {
+      _planetRotLon += 0.28 * dt + _planetDrag.velLon;
+      _planetDrag.velLon *= 0.92;
+    }
+    drawHomePlanetFrame(ts);
+    _planetRaf = requestAnimationFrame(loop);
+  };
+  _planetRaf = requestAnimationFrame(loop);
+}
+
+function stopHomePlanet() {
+  if (_planetRaf) {
+    cancelAnimationFrame(_planetRaf);
+    _planetRaf = null;
+  }
+  if (_planetClockTimer) {
+    clearInterval(_planetClockTimer);
+    _planetClockTimer = null;
+  }
+}
+
 // ============= NAVIGATION =============
 window.switchTab = function(tab) {
   document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
@@ -5146,6 +5745,19 @@ window.switchTab = function(tab) {
 
   // Scroll to top
   document.getElementById('main-content').scrollTop = 0;
+
+  if (tab === 'home') {
+    updateHomeSummary();
+    startHomePlanet();
+  } else {
+    stopHomePlanet();
+    if (tab === 'dashboard') {
+      requestAnimationFrame(() => {
+        renderPieChart(calcPortfolio());
+        drawPnlBarChartSVG();
+      });
+    }
+  }
 };
 
 // ============= EVENT LISTENERS =============
@@ -5902,7 +6514,15 @@ async function init() {
   renderAll();
   registerSW();
 
-  // Start real-time streams and initial price fetch
+  // Start real-time streams, home planet animation, and initial price fetch
+  if (document.getElementById('section-home')?.classList.contains('active')) {
+    startHomePlanet();
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && document.getElementById('section-home')?.classList.contains('active')) {
+      startHomePlanet();
+    }
+  });
   connectLiveStreams();
   if (state.assets.length > 0) {
     fetchPrices(false);
