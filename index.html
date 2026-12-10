@@ -519,6 +519,36 @@ textarea.form-control{resize:vertical;min-height:60px}
 .pnl-summary-label{color:var(--text-muted)}
 .pnl-summary-val{font-weight:700;font-size:14px;font-variant-numeric:tabular-nums;font-feature-settings:'tnum'}
 
+/* ===== HISTORY DATE/PERIOD FILTERS & CRYPTO HISTORY ===== */
+.history-filter-bar{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  margin-bottom:14px;padding:10px 12px;
+  background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-sm);
+}
+.history-filter-pills{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap;background:rgba(2,3,6,.6);border:1px solid var(--border);border-radius:var(--radius-sm);padding:3px}
+.history-filter-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.history-date-input{
+  padding:6px 10px;background:#03050a;border:1px solid var(--border);
+  border-radius:var(--radius-sm);color:var(--text);font-size:12px;font-family:inherit;
+  color-scheme:dark;
+}
+.history-date-input:focus{outline:none;border-color:var(--accent)}
+.history-range-label{font-size:11px;color:var(--text-muted);font-weight:600}
+.crypto-history-section{margin-top:24px}
+.crypto-history-head{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  margin-bottom:12px;
+}
+.crypto-history-head h3{
+  font-size:13px;font-weight:700;color:var(--text-sec);margin:0;text-transform:uppercase;letter-spacing:1.2px;
+}
+.crypto-history-summary{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px;
+}
+@media(max-width:768px){
+  .crypto-history-summary{grid-template-columns:repeat(2,1fr)}
+}
+
 /* ===== RESPONSIVE ===== */
 @media(max-width:1024px){
   .kpi-row{grid-template-columns:1fr 1fr 1fr}
@@ -734,6 +764,18 @@ textarea.form-control{resize:vertical;min-height:60px}
       </div>
     </div>
     <div class="assets-grid" id="crypto-assets-list"></div>
+    <div class="crypto-history-section">
+      <div class="crypto-history-head">
+        <h3>📜 Історія крипто-операцій</h3>
+        <div class="ops-search-wrap" style="max-width:280px;min-width:180px">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input class="ops-search" id="crypto-ops-search" type="text" placeholder="Пошук монети або нотатки…" style="padding-top:8px;padding-bottom:8px;font-size:13px">
+        </div>
+      </div>
+      <div id="crypto-history-filters"></div>
+      <div class="crypto-history-summary" id="crypto-history-summary"></div>
+      <div id="crypto-operations-list"></div>
+    </div>
   </section>
 
   <!-- ========== STOCKS / METALS ========== -->
@@ -795,6 +837,7 @@ textarea.form-control{resize:vertical;min-height:60px}
         <option value="other">Інше</option>
       </select>
     </div>
+    <div id="ops-date-filters"></div>
     <div id="operations-list"></div>
   </section>
 
@@ -1177,12 +1220,13 @@ textarea.form-control{resize:vertical;min-height:60px}
 
 <!-- ===== ASSET HISTORY MODAL ===== -->
 <div class="modal-overlay" id="modal-asset-history">
-  <div class="modal" style="max-width:560px">
+  <div class="modal" style="max-width:640px">
     <div class="modal-header">
       <div class="modal-title" id="asset-history-title">Історія активу</div>
       <button class="modal-close" onclick="closeModal('modal-asset-history')">&times;</button>
     </div>
     <div class="modal-body">
+      <div id="asset-history-filters"></div>
       <div id="asset-history-summary" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px"></div>
       <div id="asset-history-list" style="max-height:52dvh;overflow-y:auto"></div>
     </div>
@@ -1214,6 +1258,7 @@ const DB_NAME = 'CapitalTerminalDB';
 const DB_VERSION = 1;
 const STORE_NAME = 'state';
 const LS_KEY = 'capital_state';
+const PNL_MODE_LS_KEY = 'capital_pnl_chart_mode';
 const COINGECKO_API = 'https://api.coingecko.com/api/v3/simple/price';
 const CATEGORY_COLORS = {
   crypto: '#10b981',
@@ -1445,6 +1490,18 @@ async function loadState() {
     state.settings = data.settings || { lastPriceUpdate: null };
   }
 
+  let savedPnlMode = state.settings?.pnlChartMode;
+  if (savedPnlMode !== 'bar' && savedPnlMode !== 'line') {
+    try {
+      const lsMode = localStorage.getItem(PNL_MODE_LS_KEY);
+      if (lsMode === 'bar' || lsMode === 'line') savedPnlMode = lsMode;
+    } catch(e) {}
+  }
+  if (savedPnlMode === 'bar' || savedPnlMode === 'line') {
+    state.settings.pnlChartMode = savedPnlMode;
+    setPnlChartMode(savedPnlMode, false);
+  }
+
   // One-time cleanup of unverified/fake BTC purchase operation
   if (!state.settings.cleanedFakeBtcV2) {
     const isFakeBtc = o => /^(btc|bitcoin)$/i.test((o.assetName || '').trim()) && (o.type === 'buy' || o.type === 'add');
@@ -1579,6 +1636,9 @@ function applyCloudDataToLocal(cloudData, updatedAtIso, userId) {
       cloudUserId: userId,
       cloudUpdatedAt: updatedAtIso || new Date().toISOString()
     };
+    if (state.settings.pnlChartMode === 'bar' || state.settings.pnlChartMode === 'line') {
+      setPnlChartMode(state.settings.pnlChartMode, false);
+    }
     saveState(true);
   } finally {
     _suppressCloudSync = false;
@@ -1959,6 +2019,7 @@ function addAsset(data) {
     });
   }
 
+  invalidatePnlHistCache();
   saveState();
   renderAll();
   connectLiveStreams();
@@ -2023,6 +2084,7 @@ function sellAsset(data) {
     });
   }
 
+  invalidatePnlHistCache();
   saveState();
   renderAll();
   connectLiveStreams();
@@ -2042,6 +2104,7 @@ function editAsset(id, data) {
   a.storage = (data.storage || '').trim();
   a.note = (data.note || '').trim();
   a.updatedAt = Date.now();
+  invalidatePnlHistCache();
   saveState();
   renderAll();
   connectLiveStreams();
@@ -2049,6 +2112,7 @@ function editAsset(id, data) {
 
 function deleteAsset(id) {
   state.assets = state.assets.filter(a => a.id !== id);
+  invalidatePnlHistCache();
   saveState();
   renderAll();
   connectLiveStreams();
@@ -2060,6 +2124,7 @@ function setManualPrice(id, price) {
   a.manualPrice = price;
   a.currentPrice = price;
   a.updatedAt = Date.now();
+  invalidatePnlHistCache();
   saveState();
   renderAll();
   connectLiveStreams();
@@ -2070,6 +2135,7 @@ function resetAutoPrice(id) {
   if (!a) return;
   a.manualPrice = null;
   a.updatedAt = Date.now();
+  invalidatePnlHistCache();
   saveState();
   renderAll();
   connectLiveStreams();
@@ -2853,11 +2919,33 @@ function updateSectionKpis(prefix, filterFn) {
 
 // ============= P&L REAL-TIME & HISTORICAL CHART WIDGET (HYPERLIQUID STYLE) =============
 let _pnlPeriod = '1D';
-let _pnlChartMode = 'bar'; // 'bar' | 'line'
+let _pnlChartMode = (() => {
+  try {
+    const saved = localStorage.getItem(PNL_MODE_LS_KEY);
+    return (saved === 'bar' || saved === 'line') ? saved : 'bar';
+  } catch (e) { return 'bar'; }
+})(); // 'bar' | 'line'
 let _pnlBarsData = [];
 let _selectedPnlBarIdx = null;
-const _pnlHistCache = {}; // { [period]: { ts, buckets: [{ t, pnl, cost }] } }
+const _pnlHistCache = {}; // { [period]: { ts, startMs, endMs, clampedToStart, points: [{ t, pnl, cost }] } }
 const _pnlHistPending = {};
+
+function invalidatePnlHistCache() {
+  Object.keys(_pnlHistCache).forEach(k => delete _pnlHistCache[k]);
+}
+
+function setPnlChartMode(mode, persist = true) {
+  const validMode = mode === 'line' ? 'line' : 'bar';
+  _pnlChartMode = validMode;
+  document.querySelectorAll('#pnl-mode-tabs .pnl-period-btn').forEach(b => {
+    b.classList.toggle('active', b.getAttribute('data-mode') === validMode);
+  });
+  if (persist) {
+    try { localStorage.setItem(PNL_MODE_LS_KEY, validMode); } catch (e) {}
+    state.settings.pnlChartMode = validMode;
+    saveState();
+  }
+}
 
 const PNL_PERIOD_CONFIG = {
   '5m':  { ms: 5 * 60 * 1000,          buckets: 15, interval: '1m', limit: 15, label: '5 хв' },
@@ -2866,19 +2954,222 @@ const PNL_PERIOD_CONFIG = {
   '1D':  { ms: 24 * 3600 * 1000,       buckets: 24, interval: '1h', limit: 24, label: '1 день' },
   '1W':  { ms: 7 * 24 * 3600 * 1000,   buckets: 21, interval: '4h', limit: 42, label: '1 тиждень' },
   '1M':  { ms: 30 * 24 * 3600 * 1000,  buckets: 24, interval: '1d', limit: 30, label: '1 місяць' },
-  '1Y':  { ms: 365 * 24 * 3600 * 1000, buckets: 24, interval: '1w', limit: 52, label: '1 рік' }
+  '1Y':  { ms: 365 * 24 * 3600 * 1000, buckets: 24, interval: '1d', limit: 365, label: '1 рік' }
 };
 
-function formatBarTime(ts, period) {
+function getFirstInvestmentTimestamp() {
+  const tsList = [];
+  (state.operations || []).forEach(op => {
+    const t = Number(op.timestamp || op.date || 0);
+    if (t > 0 && isFinite(t)) tsList.push(t);
+  });
+  (state.assets || []).forEach(a => {
+    const t = Number(a.createdAt || 0);
+    if (t > 0 && isFinite(t)) tsList.push(t);
+  });
+  if (tsList.length === 0) return null;
+  return Math.min(...tsList);
+}
+
+function getEffectivePnlWindow(period, now) {
+  const cfg = PNL_PERIOD_CONFIG[period] || PNL_PERIOD_CONFIG['1D'];
+  const rawStart = now - cfg.ms;
+  const firstTsRaw = getFirstInvestmentTimestamp();
+  const firstTs = firstTsRaw ? Math.min(firstTsRaw, now) : null;
+  const clampedToStart = Boolean(firstTs && firstTs > rawStart);
+  const startMs = clampedToStart ? firstTs : rawStart;
+  const spanMs = Math.max(1000, now - startMs);
+  const buckets = (clampedToStart && spanMs < 10 * 60 * 1000)
+    ? Math.max(2, Math.min(cfg.buckets, Math.ceil(spanMs / 60000) + 2))
+    : cfg.buckets;
+  return { cfg, startMs, endMs: now, spanMs, buckets, clampedToStart };
+}
+
+function chooseKlineParams(spanMs, fallbackCfg) {
+  if (spanMs <= 2 * 3600 * 1000) return { interval: '1m', limit: 120 };
+  if (spanMs <= 12 * 3600 * 1000) return { interval: '5m', limit: 144 };
+  if (spanMs <= 3 * 24 * 3600 * 1000) return { interval: '15m', limit: 288 };
+  if (spanMs <= 20 * 24 * 3600 * 1000) return { interval: '1h', limit: 480 };
+  if (spanMs <= 80 * 24 * 3600 * 1000) return { interval: '4h', limit: 480 };
+  if (spanMs <= 370 * 24 * 3600 * 1000) return { interval: '1d', limit: 370 };
+  return { interval: fallbackCfg.interval, limit: fallbackCfg.limit };
+}
+
+function buildPortfolioTimeline(now) {
+  const assetByKey = {};
+  const idToKey = {};
+  const makeKey = (cat, name) => `${cat || 'other'}:${(name || '').trim().toLowerCase()}`;
+
+  (state.assets || []).forEach(a => {
+    const key = makeKey(a.category, a.name);
+    assetByKey[key] = a;
+    if (a.id) idToKey[a.id] = key;
+  });
+
+  const eventsByKey = {};
+  const metaByKey = {};
+  const ensureMeta = (key, op) => {
+    if (metaByKey[key]) return;
+    const a = assetByKey[key];
+    if (a) {
+      metaByKey[key] = a;
+    } else {
+      const nm = (op?.assetName || '').trim();
+      metaByKey[key] = {
+        id: op?.assetId || key,
+        name: nm,
+        category: op?.category || 'other',
+        ticker: NAME_TO_TICKER[nm.toLowerCase()] || '',
+        manualPrice: null,
+        currentPrice: Number(op?.price) || 0,
+        avgPrice: Number(op?.price) || 0
+      };
+    }
+  };
+
+  const sortedOps = [...(state.operations || [])].sort(
+    (x, y) => Number(x.timestamp || x.date || 0) - Number(y.timestamp || y.date || 0)
+  );
+
+  sortedOps.forEach(op => {
+    const key = (op.assetId && idToKey[op.assetId]) || makeKey(op.category, op.assetName);
+    ensureMeta(key, op);
+    if (!eventsByKey[key]) eventsByKey[key] = [];
+    const ts = Number(op.timestamp || op.date || now);
+    const qty = Number(op.quantity) || 0;
+    const price = Number(op.price) || 0;
+    const total = Number(op.total) || (qty * price);
+    eventsByKey[key].push({
+      ts,
+      type: op.type || 'buy',
+      qty,
+      price,
+      total,
+      costBasis: op.costBasis !== null && op.costBasis !== undefined ? Number(op.costBasis) : null
+    });
+  });
+
+  // Reconcile with current state.assets (handles manual editAsset or assets without ops)
+  (state.assets || []).forEach(a => {
+    const key = makeKey(a.category, a.name);
+    metaByKey[key] = a;
+    const evs = eventsByKey[key] || [];
+    let qty = 0, cost = 0, avg = 0;
+    evs.forEach(ev => {
+      if (ev.type === 'sell') {
+        const cb = (ev.costBasis !== null && !isNaN(ev.costBasis)) ? ev.costBasis : avg * ev.qty;
+        qty = Math.max(0, qty - ev.qty);
+        cost = Math.max(0, cost - cb);
+        if (qty <= 1e-10) { qty = 0; cost = 0; avg = 0; }
+      } else {
+        qty += ev.qty;
+        cost += ev.total;
+        avg = qty > 0 ? cost / qty : 0;
+      }
+    });
+
+    if (evs.length === 0 || (qty <= 1e-10 && a.quantity > 0)) {
+      eventsByKey[key] = [{
+        ts: Number(a.createdAt || a.updatedAt || now),
+        type: 'buy',
+        qty: Number(a.quantity) || 0,
+        price: Number(a.avgPrice || a.currentPrice || 0),
+        total: Number(a.totalCost) || 0,
+        costBasis: null
+      }];
+    } else if (Math.abs(qty - a.quantity) > 1e-6 || Math.abs(cost - a.totalCost) > 0.05) {
+      const adjTs = Math.max(evs[evs.length - 1].ts, Number(a.updatedAt || a.createdAt || now));
+      evs.push({
+        ts: Math.min(adjTs, now),
+        type: 'set',
+        qty: Number(a.quantity) || 0,
+        price: Number(a.avgPrice || a.currentPrice || 0),
+        total: Number(a.totalCost) || 0,
+        costBasis: null
+      });
+      eventsByKey[key] = evs;
+    }
+  });
+
+  return { keys: Object.keys(eventsByKey), eventsByKey, metaByKey };
+}
+
+function evalHoldingsAt(timeline, t) {
+  const active = [];
+  timeline.keys.forEach(key => {
+    const evs = timeline.eventsByKey[key] || [];
+    let qty = 0, cost = 0, avgPrice = 0, firstTs = null, buyPrice = 0;
+    for (let i = 0; i < evs.length; i++) {
+      const ev = evs[i];
+      if (ev.ts > t) break;
+      if (ev.type === 'set') {
+        qty = ev.qty;
+        cost = ev.total;
+        avgPrice = qty > 0 ? cost / qty : 0;
+        if (firstTs === null) { firstTs = ev.ts; buyPrice = ev.price || avgPrice; }
+      } else if (ev.type === 'sell') {
+        const cb = (ev.costBasis !== null && !isNaN(ev.costBasis)) ? ev.costBasis : avgPrice * ev.qty;
+        qty = Math.max(0, qty - ev.qty);
+        cost = Math.max(0, cost - cb);
+        if (qty <= 1e-10) { qty = 0; cost = 0; avgPrice = 0; }
+      } else {
+        qty += ev.qty;
+        cost += ev.total;
+        avgPrice = qty > 0 ? cost / qty : 0;
+        if (firstTs === null) {
+          firstTs = ev.ts;
+          buyPrice = ev.price || avgPrice;
+        }
+      }
+    }
+    if (qty > 1e-10) {
+      active.push({ key, qty, cost, avgPrice, firstTs: firstTs ?? t, buyPrice });
+    }
+  });
+  return active;
+}
+
+function getAssetPriceAt(meta, kl, holding, t, now) {
+  const sym = resolveSymbol(meta);
+  if (STABLECOINS.has(sym)) return 1.0;
+
+  if (meta.manualPrice !== null && meta.manualPrice !== undefined || !kl || kl.length === 0) {
+    const startPrice = holding.buyPrice || holding.avgPrice || meta.currentPrice || 0;
+    const endPrice = meta.currentPrice || startPrice;
+    if (t <= holding.firstTs) return startPrice;
+    const denom = Math.max(1, now - holding.firstTs);
+    const ratio = Math.max(0, Math.min(1, (t - holding.firstTs) / denom));
+    return startPrice + (endPrice - startPrice) * ratio;
+  }
+
+  if (t < kl[0].t) {
+    const anchor = kl[0].o || kl[0].c;
+    const bp = holding.buyPrice || holding.avgPrice || anchor;
+    if (t <= holding.firstTs) return bp;
+    const denom = Math.max(1, kl[0].t - holding.firstTs);
+    const ratio = Math.max(0, Math.min(1, (t - holding.firstTs) / denom));
+    return bp + (anchor - bp) * ratio;
+  }
+
+  let matched = kl[0].c;
+  for (let k = 0; k < kl.length; k++) {
+    if (kl[k].t <= t) matched = kl[k].c;
+    else break;
+  }
+  return matched;
+}
+
+function formatBarTime(ts, period, spanMs = null) {
   if (!ts) return '';
   const d = new Date(ts);
-  if (period === '5m' || period === '15m' || period === '1H' || period === '1D') {
+  const effectiveSpan = spanMs !== null ? spanMs : (PNL_PERIOD_CONFIG[period]?.ms || 24 * 3600 * 1000);
+  if (effectiveSpan <= 36 * 3600 * 1000) {
     return d.toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' });
   }
-  if (period === '1Y') {
-    return d.toLocaleDateString('uk-UA', { month: 'short', year: '2-digit' });
+  if (effectiveSpan <= 45 * 24 * 3600 * 1000) {
+    return d.toLocaleDateString('uk-UA', { day: '2-digit', month: '2-digit' });
   }
-  return d.toLocaleDateString('uk-UA', { day: '2-digit', month: '2-digit' });
+  return d.toLocaleDateString('uk-UA', { day: '2-digit', month: '2-digit', year: '2-digit' });
 }
 
 function recordPnlSnapshot(p) {
@@ -2907,51 +3198,60 @@ function recordPnlSnapshot(p) {
 }
 
 async function fetchPortfolioHistoricalPnl(period) {
-  const cfg = PNL_PERIOD_CONFIG[period] || PNL_PERIOD_CONFIG['1D'];
   const now = Date.now();
+  const win = getEffectivePnlWindow(period, now);
   const cached = _pnlHistCache[period];
   if (cached && now - cached.ts < 45000) return cached.points;
-  if (_pnlHistPending[period] || !navigator.onLine || state.assets.length === 0) return null;
+  if (_pnlHistPending[period] || !navigator.onLine || (state.assets.length === 0 && state.operations.length === 0)) return null;
 
   _pnlHistPending[period] = true;
   try {
-    const topAssets = [...state.assets]
-      .sort((a, b) => (b.quantity * b.currentPrice) - (a.quantity * a.currentPrice))
-      .slice(0, 10);
+    const timeline = buildPortfolioTimeline(now);
+    const klineParams = chooseKlineParams(win.spanMs, win.cfg);
 
-    const klinesList = await Promise.all(
-      topAssets.map(a => fetchExchangeKlines(a, cfg.interval, cfg.limit).catch(() => null))
+    const klinesByKey = {};
+    await Promise.all(
+      timeline.keys.slice(0, 25).map(async key => {
+        const meta = timeline.metaByKey[key];
+        if (!meta) return;
+        const kl = await fetchExchangeKlines(meta, klineParams.interval, klineParams.limit).catch(() => null);
+        if (kl && kl.length > 0) klinesByKey[key] = kl;
+      })
     );
 
-    const startMs = now - cfg.ms;
-    const bucketMs = cfg.ms / cfg.buckets;
+    const bucketMs = win.spanMs / win.buckets;
     const points = [];
 
-    for (let i = 0; i < cfg.buckets; i++) {
-      const t = startMs + (i + 1) * bucketMs;
+    for (let i = 0; i < win.buckets; i++) {
+      const t = (win.clampedToStart && i === 0)
+        ? win.startMs
+        : (i === win.buckets - 1 ? now : win.startMs + (i + 1) * bucketMs);
+
+      const holdings = evalHoldingsAt(timeline, t);
       let totalVal = 0;
       let totalCost = 0;
 
-      state.assets.forEach(a => {
-        totalCost += a.totalCost;
-        const idx = topAssets.indexOf(a);
-        const kl = idx >= 0 ? klinesList[idx] : null;
-        let price = a.currentPrice;
-        if (kl && kl.length > 0) {
-          let matched = kl[0].c;
-          for (let k = 0; k < kl.length; k++) {
-            if (kl[k].t <= t) matched = kl[k].c;
-            else break;
-          }
-          price = matched;
-        }
-        totalVal += a.quantity * price;
+      holdings.forEach(h => {
+        totalCost += h.cost;
+        const meta = timeline.metaByKey[h.key];
+        const price = (win.clampedToStart && i === 0 && Math.abs(t - h.firstTs) < 5000)
+          ? (h.buyPrice || h.avgPrice)
+          : getAssetPriceAt(meta, klinesByKey[h.key], h, t, now);
+        totalVal += h.qty * price;
       });
 
       points.push({ t, pnl: totalVal - totalCost, cost: totalCost });
     }
 
-    _pnlHistCache[period] = { ts: Date.now(), points };
+    _pnlHistCache[period] = {
+      ts: Date.now(),
+      startMs: win.startMs,
+      endMs: now,
+      spanMs: win.spanMs,
+      buckets: win.buckets,
+      clampedToStart: win.clampedToStart,
+      points
+    };
     if (_pnlPeriod === period) {
       renderPnlBarChart(true);
     }
@@ -2978,9 +3278,13 @@ function updatePnlSummaryDisplay(idx) {
     ? _pnlBarsData[idx]
     : _pnlBarsData[_pnlBarsData.length - 1];
 
-  lblEl.textContent = (idx !== null && target.timeLabel)
-    ? `${target.timeLabel} • ${cfg.label}`
-    : `Реальний P&L • ${cfg.label}`;
+  if (idx !== null && target.timeLabel) {
+    lblEl.textContent = `${target.timeLabel} • ${cfg.label}`;
+  } else if (target.sinceLabel) {
+    lblEl.textContent = `Реальний P&L • з ${target.sinceLabel} (${cfg.label})`;
+  } else {
+    lblEl.textContent = `Реальний P&L • ${cfg.label}`;
+  }
 
   const amount = target.diff;
   const pct = target.baseCost > 0 ? (amount / target.baseCost) * 100 : 0;
@@ -3166,47 +3470,68 @@ function drawPnlBarChartSVG() {
 }
 
 function renderPnlBarChart(fromLiveTick = false) {
-  const cfg = PNL_PERIOD_CONFIG[_pnlPeriod] || PNL_PERIOD_CONFIG['1D'];
   const now = Date.now();
-  const startMs = now - cfg.ms;
-  const bucketMs = cfg.ms / cfg.buckets;
+  const win = getEffectivePnlWindow(_pnlPeriod, now);
 
   if (!fromLiveTick) _selectedPnlBarIdx = null;
 
   const p = calcPortfolio();
   recordPnlSnapshot(p);
 
+  if (state.assets.length === 0) {
+    _pnlBarsData = [];
+    drawPnlBarChartSVG();
+    return;
+  }
+
   // Trigger async real historical kline reconstruction if cache is stale/missing
   const cachedHist = _pnlHistCache[_pnlPeriod];
-  if ((!cachedHist || now - cachedHist.ts >= 45000) && state.assets.length > 0) {
+  if (!cachedHist || now - cachedHist.ts >= 45000) {
     fetchPortfolioHistoricalPnl(_pnlPeriod);
   }
 
   const histPoints = cachedHist ? cachedHist.points : null;
-  const liveHist = (state.pnlHistory || []).filter(pt => pt.t >= startMs && pt.t <= now);
+  const startMs = cachedHist ? cachedHist.startMs : win.startMs;
+  const spanMs = cachedHist ? cachedHist.spanMs : win.spanMs;
+  const bucketCount = histPoints ? histPoints.length : win.buckets;
+  const bucketMs = spanMs / Math.max(1, bucketCount);
+  const clampedToStart = cachedHist ? cachedHist.clampedToStart : win.clampedToStart;
+  const sinceLabel = clampedToStart
+    ? new Date(startMs).toLocaleDateString('uk-UA', { day: '2-digit', month: '2-digit', year: 'numeric' })
+    : null;
 
-  const buckets = Array.from({ length: cfg.buckets }, (_, i) => {
+  const isShortLivePeriod = _pnlPeriod === '5m' || _pnlPeriod === '15m' || _pnlPeriod === '1H';
+  const liveHist = isShortLivePeriod
+    ? (state.pnlHistory || []).filter(pt => pt.t >= startMs && pt.t <= now)
+    : [];
+
+  const buckets = Array.from({ length: bucketCount }, (_, i) => {
     const bucketStart = startMs + i * bucketMs;
-    const bucketEnd = bucketStart + bucketMs;
+    const bucketEnd = (clampedToStart && i === 0)
+      ? startMs
+      : (i === bucketCount - 1 ? now : bucketStart + bucketMs);
     let diff = null;
     let baseCost = p.totalCost;
 
-    // 1. Prefer real recorded live snapshots in this bucket
-    const inBucket = liveHist.filter(pt => pt.t >= bucketStart && pt.t <= bucketEnd);
+    // 1. For short live timeframes, prefer recorded live snapshots in this bucket
+    const inBucket = isShortLivePeriod
+      ? liveHist.filter(pt => pt.t >= bucketStart && pt.t <= bucketEnd)
+      : [];
     if (inBucket.length > 0) {
       const latestPt = inBucket[inBucket.length - 1];
       diff = latestPt.pnl;
       baseCost = latestPt.cost || p.totalCost;
     } else if (histPoints && histPoints[i]) {
-      // 2. Fallback to real market-kline reconstructed P&L for this timestamp
+      // 2. Real operation-replayed + market-kline reconstructed P&L for this timestamp
       diff = histPoints[i].pnl;
       baseCost = histPoints[i].cost || p.totalCost;
     }
 
     return {
-      diff: diff !== null ? diff : p.pnl,
+      diff: diff !== null ? diff : (clampedToStart && i === 0 ? 0 : p.pnl),
       baseCost,
-      timeLabel: formatBarTime(bucketEnd, _pnlPeriod)
+      timeLabel: formatBarTime(bucketEnd, _pnlPeriod, spanMs),
+      sinceLabel
     };
   });
 
@@ -3215,7 +3540,8 @@ function renderPnlBarChart(fromLiveTick = false) {
     const lastIdx = buckets.length - 1;
     buckets[lastIdx].diff = p.pnl;
     buckets[lastIdx].baseCost = p.totalCost;
-    buckets[lastIdx].timeLabel = formatBarTime(now, _pnlPeriod);
+    buckets[lastIdx].timeLabel = formatBarTime(now, _pnlPeriod, spanMs);
+    buckets[lastIdx].sinceLabel = sinceLabel;
   }
 
   _pnlBarsData = buckets;
@@ -3421,7 +3747,7 @@ async function fetchExchangeKlines(a, interval = '15m', limit = 32, endTime = nu
     const cgId = COINGECKO_MAP[(a.ticker || '').toLowerCase()] || COINGECKO_MAP[(a.name || '').toLowerCase()];
     if (cgId) {
       try {
-        const days = interval === '1w' ? 365 : interval === '1d' ? 90 : interval === '4h' ? 30 : 7;
+        const days = interval === '1w' ? 365 : interval === '1d' ? Math.max(90, Math.min(365, limit)) : interval === '4h' ? 30 : 7;
         const res = await fetch(`https://api.coingecko.com/api/v3/coins/${encodeURIComponent(cgId)}/market_chart?vs_currency=usd&days=${days}`);
         if (res.ok) {
           const data = await res.json();
@@ -3849,16 +4175,205 @@ function openChartModal(assetId) {
 }
 window.openChartModal = openChartModal;
 
-function openAssetHistoryModal(assetId) {
-  const a = state.assets.find(x => x.id === assetId);
+// ============= HISTORY FILTERS & SHARED OPERATION RENDERING =============
+function createHistoryFilterState() {
+  const today = new Date();
+  const pad = n => String(n).padStart(2, '0');
+  const dayStr = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
+  const monthStr = `${today.getFullYear()}-${pad(today.getMonth() + 1)}`;
+  return {
+    mode: 'all', // 'all' | 'day' | 'month' | 'range'
+    day: dayStr,
+    month: monthStr,
+    from: `${dayStr}T00:00`,
+    to: `${dayStr}T23:59`,
+    type: 'all'
+  };
+}
+
+let _opsDateFilter = createHistoryFilterState();
+let _cryptoHistoryFilter = createHistoryFilterState();
+let _assetHistoryFilter = createHistoryFilterState();
+let _historyModalAssetId = null;
+
+function filterOperationsByCriteria(ops, f, extra = {}) {
+  const list = Array.isArray(ops) ? ops : [];
+  const search = (extra.search || '').toLowerCase().trim();
+  const category = extra.category || 'all';
+  const typeFilter = extra.type || (f ? f.type : 'all') || 'all';
+
+  let dayStart = null, dayEnd = null;
+  let monthStart = null, monthEnd = null;
+  let rangeFrom = null, rangeTo = null;
+
+  if (f && f.mode === 'day' && f.day) {
+    const parts = f.day.split('-').map(Number);
+    if (parts.length === 3 && !parts.some(isNaN)) {
+      dayStart = new Date(parts[0], parts[1] - 1, parts[2], 0, 0, 0, 0).getTime();
+      dayEnd = new Date(parts[0], parts[1] - 1, parts[2], 23, 59, 59, 999).getTime();
+    }
+  } else if (f && f.mode === 'month' && f.month) {
+    const parts = f.month.split('-').map(Number);
+    if (parts.length === 2 && !parts.some(isNaN)) {
+      monthStart = new Date(parts[0], parts[1] - 1, 1, 0, 0, 0, 0).getTime();
+      monthEnd = new Date(parts[0], parts[1], 0, 23, 59, 59, 999).getTime();
+    }
+  } else if (f && f.mode === 'range') {
+    if (f.from) {
+      const ts = new Date(f.from).getTime();
+      if (!isNaN(ts)) rangeFrom = ts;
+    }
+    if (f.to) {
+      const ts = new Date(f.to).getTime();
+      if (!isNaN(ts)) rangeTo = ts;
+    }
+  }
+
+  return list.filter(o => {
+    if (typeFilter !== 'all' && o.type !== typeFilter) return false;
+    if (category !== 'all' && o.category !== category) return false;
+    if (search) {
+      const nameMatch = (o.assetName || '').toLowerCase().includes(search);
+      const noteMatch = (o.note || '').toLowerCase().includes(search);
+      if (!nameMatch && !noteMatch) return false;
+    }
+    const ts = Number(o.timestamp || o.date || 0);
+    if (dayStart !== null && (ts < dayStart || ts > dayEnd)) return false;
+    if (monthStart !== null && (ts < monthStart || ts > monthEnd)) return false;
+    if (rangeFrom !== null && ts < rangeFrom) return false;
+    if (rangeTo !== null && ts > rangeTo) return false;
+    return true;
+  });
+}
+
+function renderHistoryFilterBar(containerId, filterState, onChange, includeTypeSelect = false) {
+  const el = document.getElementById(containerId);
+  if (!el) return;
+
+  const modes = [
+    { id: 'all', label: 'Увесь час' },
+    { id: 'day', label: 'День' },
+    { id: 'month', label: 'Місяць' },
+    { id: 'range', label: 'Період / Час' }
+  ];
+
+  const isFiltered = filterState.mode !== 'all' || (includeTypeSelect && filterState.type !== 'all');
+
+  let inputHtml = '';
+  if (filterState.mode === 'day') {
+    inputHtml = `<span class="history-range-label">Дата:</span>
+      <input type="date" class="history-date-input" data-hf-input="day" value="${escHtml(filterState.day || '')}">`;
+  } else if (filterState.mode === 'month') {
+    inputHtml = `<span class="history-range-label">Місяць:</span>
+      <input type="month" class="history-date-input" data-hf-input="month" value="${escHtml(filterState.month || '')}">`;
+  } else if (filterState.mode === 'range') {
+    inputHtml = `<span class="history-range-label">Від:</span>
+      <input type="datetime-local" class="history-date-input" data-hf-input="from" value="${escHtml(filterState.from || '')}">
+      <span class="history-range-label">До:</span>
+      <input type="datetime-local" class="history-date-input" data-hf-input="to" value="${escHtml(filterState.to || '')}">`;
+  }
+
+  const typeHtml = includeTypeSelect ? `
+    <select class="history-date-input" data-hf-type aria-label="Тип операції">
+      <option value="all"${filterState.type === 'all' ? ' selected' : ''}>Усі типи</option>
+      <option value="buy"${filterState.type === 'buy' ? ' selected' : ''}>Купівля</option>
+      <option value="add"${filterState.type === 'add' ? ' selected' : ''}>Докупівля</option>
+      <option value="sell"${filterState.type === 'sell' ? ' selected' : ''}>Продаж</option>
+    </select>` : '';
+
+  el.innerHTML = `<div class="history-filter-bar">
+    <div class="history-filter-pills" role="tablist">
+      ${modes.map(m => `<button type="button" class="pnl-period-btn${filterState.mode === m.id ? ' active' : ''}" data-hf-mode="${m.id}">${m.label}</button>`).join('')}
+    </div>
+    <div class="history-filter-controls">
+      ${typeHtml}
+      ${inputHtml}
+      ${isFiltered ? `<button type="button" class="btn btn-xs btn-secondary" data-hf-reset>✕ Скинути</button>` : ''}
+    </div>
+  </div>`;
+
+  el.querySelectorAll('[data-hf-mode]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const m = btn.getAttribute('data-hf-mode');
+      if (!m || m === filterState.mode) return;
+      filterState.mode = m;
+      onChange();
+    });
+  });
+
+  el.querySelectorAll('[data-hf-input]').forEach(inp => {
+    inp.addEventListener('change', () => {
+      const field = inp.getAttribute('data-hf-input');
+      filterState[field] = inp.value;
+      onChange();
+    });
+  });
+
+  const typeSel = el.querySelector('[data-hf-type]');
+  if (typeSel) {
+    typeSel.addEventListener('change', () => {
+      filterState.type = typeSel.value;
+      onChange();
+    });
+  }
+
+  const resetBtn = el.querySelector('[data-hf-reset]');
+  if (resetBtn) {
+    resetBtn.addEventListener('click', () => {
+      filterState.mode = 'all';
+      if (includeTypeSelect) filterState.type = 'all';
+      onChange();
+    });
+  }
+}
+
+function renderOperationItemHTML(o, options = {}) {
+  const { showName = true, showActions = true } = options;
+  const isSell = o.type === 'sell';
+  const catClass = isSell ? 'op-sell' : (o.type === 'buy' ? 'op-buy' : 'op-add');
+  const cardClass = isSell ? 'op-card-sell' : (o.type === 'buy' ? 'op-card-buy' : 'op-card-add');
+  const typeLabel = isSell ? 'Продаж' : (o.type === 'buy' ? 'Купівля' : 'Докупівля');
+  let pnlBadge = '';
+  if (isSell && o.realizedPnl !== null && o.realizedPnl !== undefined && !isNaN(o.realizedPnl)) {
+    const p = Number(o.realizedPnl);
+    const pClass = p >= 0 ? 'pnl-positive' : 'pnl-negative';
+    const pSign = p >= 0 ? '+' : '-';
+    pnlBadge = `<span class="op-pnl-badge tabular ${pClass}">${pSign}$${fmt(Math.abs(p), 2)}</span>`;
+  }
+  const ts = o.timestamp || o.date;
+  const actionsHtml = showActions
+    ? `<button class="btn btn-xs btn-secondary" onclick="openEditOperationModal('${o.id}')" title="Редагувати запис">Ред.</button>
+       <button class="btn btn-xs btn-danger" onclick="deleteOperation('${o.id}')" title="Видалити запис">✕</button>`
+    : '';
+  return `<div class="operation-item ${cardClass}">
+    <div class="op-header">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <span class="op-type ${catClass}">${typeLabel}</span>
+        ${pnlBadge}
+      </div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <span class="op-date">${fmtDate(ts)}</span>
+        ${actionsHtml}
+      </div>
+    </div>
+    ${showName ? `<div class="op-name">${escHtml(o.assetName)}</div>` : ''}
+    <div class="op-details tabular">${fmt(o.quantity)} × $${fmt(o.price)} = <b>$${fmt(o.total, 2)}</b></div>
+    ${o.note ? `<div class="op-note">💬 ${escHtml(o.note)}</div>` : ''}
+  </div>`;
+}
+
+function renderAssetHistoryModalBody() {
+  const a = state.assets.find(x => x.id === _historyModalAssetId);
   if (!a) return;
-  const titleEl = document.getElementById('asset-history-title');
-  if (titleEl) titleEl.textContent = `Історія: ${a.name}`;
+
+  renderHistoryFilterBar('asset-history-filters', _assetHistoryFilter, renderAssetHistoryModalBody, true);
 
   const nameLower = (a.name || '').trim().toLowerCase();
-  const ops = (state.operations || [])
-    .filter(o => o.assetId === assetId || (o.assetName || '').trim().toLowerCase() === nameLower)
+  const baseOps = (state.operations || [])
+    .filter(o => o.assetId === a.id || (o.assetName || '').trim().toLowerCase() === nameLower)
     .sort((x, y) => Number(y.timestamp || y.date || 0) - Number(x.timestamp || x.date || 0));
+
+  const ops = filterOperationsByCriteria(baseOps, _assetHistoryFilter);
 
   let bought = 0, sold = 0, realized = 0;
   ops.forEach(o => {
@@ -3884,26 +4399,23 @@ function openAssetHistoryModal(assetId) {
   const listEl = document.getElementById('asset-history-list');
   if (listEl) {
     if (ops.length === 0) {
-      listEl.innerHTML = '<div class="ops-empty" style="padding:28px 10px">Немає операцій по цьому активу</div>';
+      const emptyMsg = baseOps.length === 0 ? 'Немає операцій по цьому активу' : 'Немає операцій за вибраним фільтром';
+      listEl.innerHTML = `<div class="ops-empty" style="padding:28px 10px">${emptyMsg}</div>`;
     } else {
-      listEl.innerHTML = ops.map(op => {
-        const typeLabel = op.type === 'sell' ? 'Продаж' : op.type === 'add' ? 'Докупівля' : 'Купівля';
-        const typeCls = op.type === 'sell' ? 'op-sell' : op.type === 'add' ? 'op-add' : 'op-buy';
-        const cardCls = op.type === 'sell' ? 'op-card-sell' : op.type === 'add' ? 'op-card-add' : 'op-card-buy';
-        const pnlBadge = op.type === 'sell' && typeof op.realizedPnl === 'number'
-          ? `<span class="op-pnl-badge ${op.realizedPnl >= 0 ? 'pnl-positive' : 'pnl-negative'}">${op.realizedPnl >= 0 ? '+' : '-'}$${fmt(Math.abs(op.realizedPnl), 2)}</span>`
-          : '';
-        return `<div class="operation-item ${cardCls}">
-          <div class="op-header">
-            <div style="display:flex;align-items:center;gap:6px"><span class="op-type ${typeCls}">${typeLabel}</span>${pnlBadge}</div>
-            <span class="op-date">${fmtDate(op.timestamp || op.date)}</span>
-          </div>
-          <div class="op-details tabular">${fmt(op.quantity)} × $${fmt(op.price)} = <b>$${fmt(op.total, 2)}</b></div>
-          ${op.note ? `<div class="op-note">💬 ${escHtml(op.note)}</div>` : ''}
-        </div>`;
-      }).join('');
+      listEl.innerHTML = ops.map(op => renderOperationItemHTML(op, { showName: false, showActions: false })).join('');
     }
   }
+}
+
+function openAssetHistoryModal(assetId) {
+  const a = state.assets.find(x => x.id === assetId);
+  if (!a) return;
+  _historyModalAssetId = assetId;
+  _assetHistoryFilter = createHistoryFilterState();
+  const titleEl = document.getElementById('asset-history-title');
+  if (titleEl) titleEl.textContent = `Історія: ${a.name}`;
+
+  renderAssetHistoryModalBody();
   openModal('modal-asset-history');
 }
 window.openAssetHistoryModal = openAssetHistoryModal;
@@ -3980,17 +4492,66 @@ function renderAssetCard(a, idx = 0) {
   </div>`;
 }
 
+function renderCryptoHistory() {
+  renderHistoryFilterBar('crypto-history-filters', _cryptoHistoryFilter, renderCryptoHistory, true);
+  const search = (document.getElementById('crypto-ops-search')?.value || '').toLowerCase().trim();
+  const baseOps = [...(state.operations || [])]
+    .filter(o => o.category === 'crypto')
+    .sort((a, b) => Number(b.timestamp || b.date || 0) - Number(a.timestamp || a.date || 0));
+
+  const ops = filterOperationsByCriteria(baseOps, _cryptoHistoryFilter, { search });
+
+  const sumEl = document.getElementById('crypto-history-summary');
+  if (sumEl) {
+    const s = calcSalesStats(ops);
+    const pnlClass = s.realizedPnl >= 0 ? 'pnl-positive' : 'pnl-negative';
+    const pnlSign = s.realizedPnl >= 0 ? '+' : '-';
+    const roiSign = s.realizedPnl >= 0 ? '+' : '';
+    sumEl.innerHTML = `
+      <div class="ops-stat-card" style="--stat-color:var(--accent)">
+        <div class="ops-stat-label">Куплено</div>
+        <div class="ops-stat-value tabular" style="font-size:16px">$${fmt(s.buyTotal, 2)}</div>
+        <div class="ops-stat-sub">Угод: ${s.buyCount}</div>
+      </div>
+      <div class="ops-stat-card" style="--stat-color:var(--yellow)">
+        <div class="ops-stat-label">Продано</div>
+        <div class="ops-stat-value tabular" style="font-size:16px;color:var(--yellow)">$${fmt(s.sellTotal, 2)}</div>
+        <div class="ops-stat-sub">Угод: ${s.sellCount}</div>
+      </div>
+      <div class="ops-stat-card" style="--stat-color:${s.realizedPnl >= 0 ? 'var(--green)' : 'var(--red)'}">
+        <div class="ops-stat-label">Реаліз. P&L</div>
+        <div class="ops-stat-value tabular ${pnlClass}" style="font-size:16px">${s.trackedSellCount > 0 ? `${pnlSign}$${fmt(Math.abs(s.realizedPnl), 2)}` : '$0.00'}</div>
+        <div class="ops-stat-sub">${s.trackedSellCount > 0 ? `ROI: ${roiSign}${s.roi.toFixed(1)}%` : 'Без продажів'}</div>
+      </div>
+      <div class="ops-stat-card" style="--stat-color:var(--cyan)">
+        <div class="ops-stat-label">Операцій</div>
+        <div class="ops-stat-value tabular" style="font-size:16px">${ops.length}</div>
+        <div class="ops-stat-sub">${_cryptoHistoryFilter.mode === 'all' ? 'За увесь час' : 'За фільтром'}</div>
+      </div>`;
+  }
+
+  const listEl = document.getElementById('crypto-operations-list');
+  if (listEl) {
+    if (ops.length === 0) {
+      listEl.innerHTML = `<div class="ops-empty" style="padding:28px 16px">${baseOps.length === 0 ? 'Ще немає крипто-операцій' : 'Операцій за цим фільтром не знайдено'}</div>`;
+    } else {
+      listEl.innerHTML = ops.map(o => renderOperationItemHTML(o, { showName: true, showActions: true })).join('');
+    }
+  }
+}
+
 function renderCryptoSection() {
   updateSectionKpis('crypto', a => a.category === 'crypto');
   const list = document.getElementById('crypto-assets-list');
   const assets = state.assets.filter(a => a.category === 'crypto');
   if (assets.length === 0) {
     list.innerHTML = '<div class="empty-state"><p>Немає крипто-активів</p><button class="btn btn-primary" onclick="openAddModal(\'crypto\')">+ Додати першу крипту</button></div>';
-    return;
+  } else {
+    const sorted = assets.sort((a, b) => (b.quantity * b.currentPrice) - (a.quantity * a.currentPrice));
+    list.innerHTML = sorted.map((a, i) => renderAssetCard(a, i)).join('');
+    refreshAssetSparklines(sorted);
   }
-  const sorted = assets.sort((a, b) => (b.quantity * b.currentPrice) - (a.quantity * a.currentPrice));
-  list.innerHTML = sorted.map((a, i) => renderAssetCard(a, i)).join('');
-  refreshAssetSparklines(sorted);
+  renderCryptoHistory();
 }
 
 function renderStocksSection() {
@@ -4007,14 +4568,15 @@ function renderStocksSection() {
 }
 
 // ============= OPERATIONS & SALES STATS =============
-function calcSalesStats() {
+function calcSalesStats(opsList = null) {
   let buyTotal = 0, buyCount = 0;
   let sellTotal = 0, sellCount = 0;
   let realizedPnl = 0, soldCostBasis = 0, trackedSellCount = 0;
   let winCount = 0, lossCount = 0;
   const byAsset = {};
 
-  state.operations.forEach(o => {
+  const source = Array.isArray(opsList) ? opsList : state.operations;
+  source.forEach(o => {
     const t = Number(o.total) || 0;
     if (o.type === 'sell') {
       sellTotal += t;
@@ -4046,9 +4608,19 @@ function calcSalesStats() {
 }
 
 function renderOperations() {
+  renderHistoryFilterBar('ops-date-filters', _opsDateFilter, renderOperations, false);
+
+  const list = document.getElementById('operations-list');
+  const search = (document.getElementById('ops-search').value || '').toLowerCase().trim();
+  const filter = document.getElementById('ops-filter').value;
+  const typeFilter = (document.getElementById('ops-type-filter')?.value) || 'all';
+
+  const sortedAll = [...state.operations].sort((a, b) => Number(b.timestamp || b.date || 0) - Number(a.timestamp || a.date || 0));
+  const ops = filterOperationsByCriteria(sortedAll, _opsDateFilter, { search, category: filter, type: typeFilter });
+
   const statsEl = document.getElementById('ops-stats-grid');
   if (statsEl) {
-    const s = calcSalesStats();
+    const s = calcSalesStats(ops);
     const pnlClass = s.realizedPnl >= 0 ? 'pnl-positive' : 'pnl-negative';
     const pnlSign = s.realizedPnl >= 0 ? '+' : '-';
     const roiSign = s.realizedPnl >= 0 ? '+' : '';
@@ -4075,67 +4647,25 @@ function renderOperations() {
       </div>`;
   }
 
-  const list = document.getElementById('operations-list');
-  const search = (document.getElementById('ops-search').value || '').toLowerCase().trim();
-  const filter = document.getElementById('ops-filter').value;
-  const typeFilter = (document.getElementById('ops-type-filter')?.value) || 'all';
-
-  let ops = [...state.operations].sort((a, b) => b.date - a.date);
-
-  if (typeFilter !== 'all') {
-    ops = ops.filter(o => o.type === typeFilter);
-  }
-  if (filter !== 'all') {
-    ops = ops.filter(o => o.category === filter);
-  }
-  if (search) {
-    ops = ops.filter(o =>
-      (o.assetName || '').toLowerCase().includes(search) ||
-      (o.note || '').toLowerCase().includes(search)
-    );
-  }
-
   if (ops.length === 0) {
     list.innerHTML = '<div class="ops-empty">Операцій не знайдено</div>';
     return;
   }
 
-  list.innerHTML = ops.map(o => {
-    const isSell = o.type === 'sell';
-    const catClass = isSell ? 'op-sell' : (o.type === 'buy' ? 'op-buy' : 'op-add');
-    const cardClass = isSell ? 'op-card-sell' : (o.type === 'buy' ? 'op-card-buy' : 'op-card-add');
-    const typeLabel = isSell ? 'Продаж' : (o.type === 'buy' ? 'Купівля' : 'Докупівля');
-    let pnlBadge = '';
-    if (isSell && o.realizedPnl !== null && o.realizedPnl !== undefined && !isNaN(o.realizedPnl)) {
-      const p = Number(o.realizedPnl);
-      const pClass = p >= 0 ? 'pnl-positive' : 'pnl-negative';
-      const pSign = p >= 0 ? '+' : '-';
-      pnlBadge = `<span class="op-pnl-badge tabular ${pClass}">${pSign}$${fmt(Math.abs(p), 2)}</span>`;
-    }
-    return `<div class="operation-item ${cardClass}">
-      <div class="op-header">
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-          <span class="op-type ${catClass}">${typeLabel}</span>
-          ${pnlBadge}
-        </div>
-        <div style="display:flex;align-items:center;gap:8px">
-          <span class="op-date">${fmtDate(o.date)}</span>
-          <button class="btn btn-xs btn-secondary" onclick="openEditOperationModal('${o.id}')" title="Редагувати запис">Ред.</button>
-          <button class="btn btn-xs btn-danger" onclick="deleteOperation('${o.id}')" title="Видалити запис">✕</button>
-        </div>
-      </div>
-      <div class="op-name">${escHtml(o.assetName)}</div>
-      <div class="op-details tabular">${fmt(o.quantity)} × $${fmt(o.price)} = $${fmt(o.total, 2)}</div>
-      ${o.note ? `<div class="op-note">💬 ${escHtml(o.note)}</div>` : ''}
-    </div>`;
-  }).join('');
+  list.innerHTML = ops.map(o => renderOperationItemHTML(o, { showName: true, showActions: true })).join('');
 }
 
 window.deleteOperation = function(id) {
   state.operations = state.operations.filter(o => o.id !== id);
+  invalidatePnlHistCache();
   saveState();
   renderOperations();
+  renderCryptoHistory();
   renderAnalytics();
+  renderPnlBarChart();
+  if (_historyModalAssetId && document.getElementById('modal-asset-history')?.classList.contains('active')) {
+    renderAssetHistoryModalBody();
+  }
   showToast('Запис операції видалено', 'success');
 };
 
@@ -4268,7 +4798,41 @@ function closeModal(id) {
   document.body.style.overflow = '';
 }
 
+function formatPriceForInput(val) {
+  const n = Number(val);
+  if (!isFinite(n) || n < 0) return '';
+  if (n === 0) return '0';
+  return n.toFixed(8).replace(/\.?0+$/, '') || '0';
+}
+
+function formatTotalForInput(val) {
+  const n = Number(val);
+  if (!isFinite(n) || n < 0) return '';
+  if (n === 0) return '0.00';
+  if (n >= 0.01) return n.toFixed(2);
+  return n.toFixed(6).replace(/\.?0+$/, '') || '0';
+}
+
+function recalcTotalFromQtyPrice(qtyId, priceId, totalId, onChange) {
+  const qty = document.getElementById(qtyId);
+  const price = document.getElementById(priceId);
+  const total = document.getElementById(totalId);
+  if (!qty || !price || !total) return;
+  if (qty.value === '' || price.value === '') {
+    if (qty.value === '') total.value = '';
+    if (onChange) onChange();
+    return;
+  }
+  const q = parseFloat(qty.value);
+  const p = parseFloat(price.value);
+  if (!isNaN(q) && q >= 0 && !isNaN(p) && p >= 0) {
+    total.value = formatTotalForInput(q * p);
+  }
+  if (onChange) onChange();
+}
+
 window.openAddModal = function(category, name) {
+  const priceEl = document.getElementById('form-price');
   document.getElementById('form-asset-id').value = '';
   document.getElementById('form-asset-mode').value = 'add';
   document.getElementById('modal-asset-title').textContent = name ? `Докупити ${name}` : 'Додати актив';
@@ -4277,13 +4841,24 @@ window.openAddModal = function(category, name) {
   document.getElementById('form-lookup-status').textContent = 'Введіть назву, тікер або адресу контракту для автопошуку ціни';
   document.getElementById('form-category').value = category || 'crypto';
   document.getElementById('form-quantity').value = '';
-  document.getElementById('form-price').value = '';
+  priceEl.value = '';
+  priceEl.dataset.manualEdit = '';
   document.getElementById('form-total').value = '';
   document.getElementById('form-note').value = '';
 
   if (name) {
     document.getElementById('form-name').readOnly = true;
     document.getElementById('form-category').disabled = true;
+    const existing = state.assets.find(a =>
+      a.name.toLowerCase() === name.toLowerCase() && (!category || a.category === category)
+    );
+    if (existing) {
+      document.getElementById('form-contract').value = existing.contract || existing.ticker || '';
+      if (existing.currentPrice > 0) {
+        priceEl.value = formatPriceForInput(existing.currentPrice);
+        document.getElementById('form-lookup-status').textContent = `Поточна ціна: $${fmt(existing.currentPrice)} (можна змінити вручну)`;
+      }
+    }
   } else {
     document.getElementById('form-name').readOnly = false;
     document.getElementById('form-category').disabled = false;
@@ -4308,7 +4883,9 @@ window.openEditModal = function(id) {
   document.getElementById('form-category').value = a.category;
   document.getElementById('form-category').disabled = false;
   document.getElementById('form-quantity').value = a.quantity;
-  document.getElementById('form-price').value = a.avgPrice;
+  const priceEl = document.getElementById('form-price');
+  priceEl.value = a.avgPrice;
+  priceEl.dataset.manualEdit = '1';
   document.getElementById('form-total').value = a.totalCost;
   document.getElementById('form-note').value = a.note || '';
   openModal('modal-asset');
@@ -4426,25 +5003,25 @@ function bindTripleCalc(qtyId, priceId, totalId, onChange) {
   const total = document.getElementById(totalId);
   if (!qty || !price || !total) return;
 
-  const updateTotal = () => {
-    const q = parseFloat(qty.value);
-    const p = parseFloat(price.value);
-    if (!isNaN(q) && !isNaN(p)) total.value = (q * p).toFixed(2);
-    if (onChange) onChange();
-  };
+  const updateTotal = () => recalcTotalFromQtyPrice(qtyId, priceId, totalId, onChange);
 
   qty.addEventListener('input', () => { _lastCalcField = 'qty'; updateTotal(); });
-  price.addEventListener('input', () => { _lastCalcField = 'price'; updateTotal(); });
+  price.addEventListener('input', () => {
+    _lastCalcField = 'price';
+    price.dataset.manualEdit = '1';
+    updateTotal();
+  });
   total.addEventListener('input', () => {
     _lastCalcField = 'total';
     const t = parseFloat(total.value);
     const q = parseFloat(qty.value);
     const p = parseFloat(price.value);
-    if (!isNaN(t)) {
+    if (!isNaN(t) && t >= 0) {
       if (!isNaN(q) && q > 0) {
-        price.value = (t / q).toFixed(8).replace(/\.?0+$/, '') || '0';
+        price.value = formatPriceForInput(t / q);
+        price.dataset.manualEdit = '1';
       } else if (!isNaN(p) && p > 0) {
-        qty.value = (t / p).toFixed(8).replace(/\.?0+$/, '') || '0';
+        qty.value = formatPriceForInput(t / p);
       }
     }
     if (onChange) onChange();
@@ -4643,10 +5220,11 @@ function setupEvents() {
     showToast('Автоматичну ціну відновлено', 'success');
   });
 
-  // Operations search/filter
+  // Operations & Crypto history search/filter
   document.getElementById('ops-search').addEventListener('input', renderOperations);
   document.getElementById('ops-filter').addEventListener('change', renderOperations);
   document.getElementById('ops-type-filter')?.addEventListener('change', renderOperations);
+  document.getElementById('crypto-ops-search')?.addEventListener('input', renderCryptoHistory);
 
   // Sell modal events
   document.getElementById('sell-asset-select')?.addEventListener('change', (e) => {
@@ -4734,9 +5312,15 @@ function setupEvents() {
       op.realizedPnl = total - Number(op.costBasis);
     }
 
+    invalidatePnlHistCache();
     saveState();
     renderOperations();
+    renderCryptoHistory();
     renderAnalytics();
+    renderPnlBarChart();
+    if (_historyModalAssetId && document.getElementById('modal-asset-history')?.classList.contains('active')) {
+      renderAssetHistoryModalBody();
+    }
     closeModal('modal-operation');
     showToast('Операцію оновлено', 'success');
   });
@@ -4846,14 +5430,12 @@ function setupEvents() {
   });
 
   // P&L Bar / Line Chart mode switcher
+  setPnlChartMode(_pnlChartMode, false);
   document.querySelectorAll('#pnl-mode-tabs .pnl-period-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       const mode = btn.getAttribute('data-mode');
       if (!mode || mode === _pnlChartMode) return;
-      _pnlChartMode = mode;
-      document.querySelectorAll('#pnl-mode-tabs .pnl-period-btn').forEach(b => {
-        b.classList.toggle('active', b === btn);
-      });
+      setPnlChartMode(mode, true);
       drawPnlBarChartSVG();
     });
   });
@@ -5133,9 +5715,19 @@ function setupEvents() {
   // Form auto-calc
   setupFormCalc();
 
-  // Contract / Ticker / Stock auto-lookup in Add/Edit modal (unified into form-name)
+  // Contract / Ticker / Crypto / Metal / Stock auto-lookup in Add/Edit modal (unified into form-name)
   let _lookupTimer = null;
+  let _lookupSeq = 0;
+  const applyLookupPrice = (priceEl, priceVal) => {
+    if (!priceEl || !(priceVal > 0)) return;
+    if (priceEl.dataset.manualEdit !== '1') {
+      priceEl.value = formatPriceForInput(priceVal);
+      recalcTotalFromQtyPrice('form-quantity', 'form-price', 'form-total');
+    }
+  };
   const runAutoLookup = async () => {
+    const modeEl = document.getElementById('form-asset-mode');
+    if (modeEl && modeEl.value === 'edit') return;
     const nameEl = document.getElementById('form-name');
     const refEl = document.getElementById('form-contract');
     const catEl = document.getElementById('form-category');
@@ -5143,6 +5735,7 @@ function setupEvents() {
     const statusEl = document.getElementById('form-lookup-status');
     if (!nameEl || !refEl || !catEl || !statusEl) return;
 
+    const seq = ++_lookupSeq;
     const raw = nameEl.value.trim();
     if (!raw || raw.length < 2) {
       refEl.value = '';
@@ -5156,11 +5749,12 @@ function setupEvents() {
       refEl.value = raw;
       statusEl.textContent = 'Пошук токена за контрактом…';
       const tok = await fetchDexScreenerToken(raw);
+      if (seq !== _lookupSeq) return;
       if (tok) {
         catEl.value = 'crypto';
         refEl.value = tok.contract;
         nameEl.value = tok.symbol || tok.name;
-        if (priceEl && !priceEl.value) priceEl.value = tok.price;
+        applyLookupPrice(priceEl, tok.price);
         statusEl.textContent = `Знайдено: ${tok.name} (${tok.symbol}) — $${fmt(tok.price)}`;
       } else {
         statusEl.textContent = 'Контракт збережено (не знайдено на DEX)';
@@ -5168,15 +5762,43 @@ function setupEvents() {
       return;
     }
 
+    const lower = raw.toLowerCase();
+    const mappedSym = NAME_TO_TICKER[lower] || raw.toUpperCase();
+    const metalSym = METAL_SYMBOLS[mappedSym] || METAL_SYMBOLS[raw.toUpperCase()];
+
+    if (catEl.value === 'metals' || (catEl.value !== 'stocks' && metalSym && (catEl.value === 'metals' || NAME_TO_TICKER[lower] === metalSym))) {
+      if (metalSym) {
+        catEl.value = 'metals';
+        refEl.value = metalSym;
+        statusEl.textContent = 'Пошук ціни металу…';
+        try {
+          const r = await fetch(`${GOLD_API}${metalSym}`);
+          if (seq !== _lookupSeq) return;
+          if (r.ok) {
+            const d = await r.json();
+            if (d && d.price > 0) {
+              applyLookupPrice(priceEl, d.price);
+              statusEl.textContent = `Знайдено: ${metalSym} — $${fmt(d.price)}`;
+              return;
+            }
+          }
+        } catch(e) {}
+      }
+      statusEl.textContent = 'Введіть ціну металу вручну';
+      return;
+    }
+
     if (catEl.value === 'stocks' || /^[A-Z]{2}[A-Z0-9]{9}[0-9]$/i.test(raw)) {
       statusEl.textContent = 'Пошук акції на біржах…';
       const found = await searchYahooSymbol(raw);
+      if (seq !== _lookupSeq) return;
       if (found && found.symbol) {
         catEl.value = 'stocks';
         refEl.value = found.symbol;
         const p = await fetchStockPrice(found.symbol);
+        if (seq !== _lookupSeq) return;
         if (p > 0) {
-          if (priceEl && !priceEl.value) priceEl.value = p;
+          applyLookupPrice(priceEl, p);
           statusEl.textContent = `Знайдено: ${found.name} (${found.symbol}) — $${fmt(p)}`;
         } else {
           statusEl.textContent = `Тікер: ${found.symbol}`;
@@ -5185,14 +5807,69 @@ function setupEvents() {
         refEl.value = '';
         statusEl.textContent = 'Перевірте тікер або введіть вручну';
       }
-    } else {
-      refEl.value = '';
-      statusEl.textContent = 'Введіть назву, тікер або адресу контракту для автопошуку ціни';
+      return;
     }
+
+    if (catEl.value === 'crypto') {
+      const sym = mappedSym.replace(/[^A-Z0-9]/g, '');
+      if (!sym) {
+        refEl.value = '';
+        statusEl.textContent = 'Введіть назву, тікер або адресу контракту для автопошуку ціни';
+        return;
+      }
+      refEl.value = sym;
+      if (STABLECOINS.has(sym)) {
+        applyLookupPrice(priceEl, 1.0);
+        statusEl.textContent = `Стейблкоїн ${sym} — $1.00`;
+        return;
+      }
+      statusEl.textContent = 'Пошук ринкової ціни…';
+      try {
+        const res = await fetch(`${BINANCE_REST}?symbol=${encodeURIComponent(sym + 'USDT')}`);
+        if (seq !== _lookupSeq) return;
+        if (res.ok) {
+          const d = await res.json();
+          const p = parseFloat(d?.price);
+          if (p > 0) {
+            applyLookupPrice(priceEl, p);
+            statusEl.textContent = `Знайдено: ${sym} — $${fmt(p)}`;
+            return;
+          }
+        }
+      } catch(e) {}
+
+      const cgId = COINGECKO_MAP[lower] || COINGECKO_MAP[sym.toLowerCase()];
+      if (cgId) {
+        try {
+          const res = await fetch(`${COINGECKO_API}?ids=${encodeURIComponent(cgId)}&vs_currencies=usd`);
+          if (seq !== _lookupSeq) return;
+          if (res.ok) {
+            const d = await res.json();
+            const p = parseFloat(d?.[cgId]?.usd);
+            if (p > 0) {
+              applyLookupPrice(priceEl, p);
+              statusEl.textContent = `Знайдено: ${sym} — $${fmt(p)}`;
+              return;
+            }
+          }
+        } catch(e) {}
+      }
+      statusEl.textContent = 'Монету не знайдено на біржі — введіть ціну вручну';
+      return;
+    }
+
+    refEl.value = '';
+    statusEl.textContent = 'Введіть назву, тікер або адресу контракту для автопошуку ціни';
   };
   document.getElementById('form-name')?.addEventListener('input', () => {
     clearTimeout(_lookupTimer);
-    _lookupTimer = setTimeout(() => runAutoLookup(), 450);
+    _lookupTimer = setTimeout(() => runAutoLookup(), 400);
+  });
+  document.getElementById('form-category')?.addEventListener('change', () => {
+    const priceEl = document.getElementById('form-price');
+    if (priceEl) priceEl.dataset.manualEdit = '';
+    clearTimeout(_lookupTimer);
+    _lookupTimer = setTimeout(() => runAutoLookup(), 150);
   });
 }
 
